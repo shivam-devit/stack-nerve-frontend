@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StackNerve — Phase 2 prototype: Authentication, Administration, RBAC &amp; Audit</title>
+<style>
+/* ======================================================================
+   StackNerve Phase 2 interactive prototype (Stage A, pending approval)
+   Uses the v2 design tokens from stacknerve-theme-preview.html.
+   No backend, no network requests, no browser storage.
+   ====================================================================== */
+:root{
+  --font:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  --fs-11:11px;--fs-12:12px;--fs-13:13px;--fs-14:14px;--fs-16:16px;--fs-18:18px;--fs-20:20px;--fs-24:24px;--fs-28:28px;
+  --r-xs:4px;--r-sm:6px;--r-md:8px;--r-lg:12px;--r-xl:16px;--r-full:999px;
+  --h-sm:28px;--h-md:34px;--h-lg:40px;--row:40px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+[data-theme="light"]{
+  color-scheme:light;
+  --canvas:#F4F5F7;--surface:#FFFFFF;--panel:#F8F9FB;--sunken:#F1F3F6;--hover:#F2F4F7;--selected:#EDF1FF;
+  --border:#E4E7EC;--border-subtle:#EEF0F3;--border-strong:#8992A3;
+  --text:#0D1321;--text-2:#475266;--text-3:#5D6779;
+  --brand:#2F55E4;--brand-hover:#2445C2;--brand-subtle:#EDF1FF;--brand-text:#2445C2;--brand-ring:rgba(47,85,228,.30);
+  --ai:#6A35D9;--ai-text:#5B2BC4;--ai-subtle:#F3EEFF;--ai-border:#DCCDFF;
+  --ok:#0B7A55;--ok-bg:#E6F6EF;--ok-border:#B5E3CF;
+  --warn:#A8480A;--warn-bg:#FEF3E6;--warn-border:#F5CC9C;
+  --err:#C4271C;--err-bg:#FDECEA;--err-border:#F4B8B2;--err-solid:#D02B20;
+  --plat:#0D1321;--plat-text:#FFFFFF;
+  --sh-xs:0 1px 2px rgba(13,19,33,.05);
+  --sh-sm:0 1px 2px rgba(13,19,33,.05),0 1px 3px rgba(13,19,33,.06);
+  --sh-md:0 4px 12px rgba(13,19,33,.07),0 1px 3px rgba(13,19,33,.05);
+  --sh-lg:0 20px 48px rgba(13,19,33,.16),0 4px 12px rgba(13,19,33,.06);
+  --skel-a:#ECEFF3;--skel-b:#F6F7F9;--scrim:rgba(13,19,33,.40);
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --canvas:#0B0E14;--surface:#121721;--panel:#171D29;--sunken:#0F131B;--hover:#1A2130;--selected:#1B2645;
+  --border:#232A37;--border-subtle:#1C2230;--border-strong:#5D687D;
+  --text:#E9EDF4;--text-2:#AAB3C4;--text-3:#8B95A8;
+  --brand:#3C61F0;--brand-hover:#5274FF;--brand-subtle:#1B2645;--brand-text:#8FA6FF;--brand-ring:rgba(124,149,255,.40);
+  --ai:#7C4DFF;--ai-text:#B79CFF;--ai-subtle:#221A3D;--ai-border:#3E2F70;
+  --ok:#4FD3A0;--ok-bg:#0F2A22;--ok-border:#1E4D3D;
+  --warn:#FFB86B;--warn-bg:#2E2010;--warn-border:#5A3D1A;
+  --err:#FF8A80;--err-bg:#341615;--err-border:#5E2622;--err-solid:#D02B20;
+  --plat:#E9EDF4;--plat-text:#0B0E14;
+  --sh-xs:0 1px 2px rgba(0,0,0,.4);--sh-sm:0 1px 3px rgba(0,0,0,.45);--sh-md:0 6px 16px rgba(0,0,0,.45);--sh-lg:0 24px 56px rgba(0,0,0,.6);
+  --skel-a:#1A2030;--skel-b:#222A3B;--scrim:rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);font-size:var(--fs-14);line-height:1.5;color:var(--text);background:var(--canvas);-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+h1,h2,h3,h4,p{margin:0}
+h1{font-size:var(--fs-24);font-weight:650;letter-spacing:-.02em;line-height:1.25}
+h2{font-size:var(--fs-18);font-weight:600;letter-spacing:-.01em}
+h3{font-size:var(--fs-14);font-weight:600}
+a{color:var(--brand-text)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:var(--r-sm)}
+.mono{font-family:var(--mono);font-size:12.5px;font-variant-ligatures:none}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--text-3)}.sec{color:var(--text-2)}
+.eyebrow{font-size:var(--fs-11);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+[hidden]{display:none!important}
+h1[tabindex="-1"]:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+svg.i.xs{width:12px;height:12px}svg.i.sm{width:14px;height:14px}svg.i.lg{width:20px;height:20px}svg.i.xl{width:24px;height:24px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:16px}
+.grow{flex:1;min-width:0}
+.g{display:grid;gap:16px}.g>*{min-width:0}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* ---------- Primitives ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--h-md);padding:0 12px;border-radius:var(--r-md);font-size:var(--fs-13);font-weight:550;border:1px solid transparent;cursor:pointer;white-space:nowrap;transition:background .15s var(--ease),border-color .15s,box-shadow .15s;text-decoration:none;user-select:none}
+.btn-primary{background:var(--brand);color:#fff;box-shadow:var(--sh-xs),inset 0 1px 0 rgba(255,255,255,.14)}
+.btn-primary:hover{background:var(--brand-hover)}
+.btn-secondary{background:var(--surface);border-color:var(--border);color:var(--text);box-shadow:var(--sh-xs)}
+.btn-secondary:hover{background:var(--hover);border-color:var(--border-strong)}
+.btn-ghost{background:transparent;color:var(--text-2)}
+.btn-ghost:hover{background:var(--hover);color:var(--text)}
+.btn-danger{background:var(--err-solid);color:#fff}
+.btn-danger:hover{filter:brightness(.92)}
+.btn-danger-soft{background:var(--err-bg);color:var(--err);border-color:var(--err-border)}
+.btn-sm{height:var(--h-sm);padding:0 10px;font-size:var(--fs-12);border-radius:var(--r-sm)}
+.btn-lg{height:var(--h-lg);padding:0 16px;font-size:var(--fs-14)}
+.btn-block{width:100%}
+.btn-icon{width:var(--h-md);padding:0}.btn-icon.btn-sm{width:var(--h-sm)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+.kbd{font-family:var(--mono);font-size:10.5px;line-height:16px;padding:0 5px;border-radius:4px;border:1px solid var(--border);background:var(--surface);color:var(--text-3)}
+.badge{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:var(--r-full);font-size:var(--fs-12);font-weight:550;white-space:nowrap;border:1px solid transparent}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-border)}
+.b-warn{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-border)}
+.b-err{color:var(--err);background:var(--err-bg);border-color:var(--err-border)}
+.b-info{color:var(--brand-text);background:var(--brand-subtle);border-color:color-mix(in srgb,var(--brand) 25%,transparent)}
+.b-neutral{color:var(--text-2);background:var(--sunken);border-color:var(--border)}
+.b-plat{color:var(--plat-text);background:var(--plat);border-color:var(--plat)}
+.b-proto{color:var(--ai-text);background:var(--ai-subtle);border-color:var(--ai-border);border-style:dashed}
+.env{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;font-size:11px;font-weight:700;letter-spacing:.04em;font-family:var(--mono);border:1px solid}
+.env-DEV{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-border)}
+.env-UAT{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-border)}
+.env-PROD{color:var(--err);background:var(--err-bg);border-color:var(--err-border)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-xs)}
+.card-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.card-b{padding:16px}
+.inset{background:var(--panel);border:1px solid var(--border-subtle);border-radius:var(--r-md)}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label,.lbl{font-size:var(--fs-13);font-weight:550}
+.req{color:var(--err);margin-left:2px}
+.hint{font-size:var(--fs-12);color:var(--text-3)}
+.err-msg{font-size:var(--fs-12);color:var(--err);font-weight:500;display:flex;gap:5px;align-items:center}
+.ok-msg{font-size:var(--fs-12);color:var(--ok);font-weight:500;display:flex;gap:5px;align-items:center}
+.input,.select,textarea.input{height:var(--h-md);width:100%;border:1px solid var(--border-strong);border-radius:var(--r-md);padding:0 10px;font:inherit;font-size:var(--fs-13);color:var(--text);background:var(--surface);transition:border-color .15s,box-shadow .15s}
+.input-lg{height:var(--h-lg);font-size:var(--fs-14)}
+.input::placeholder{color:var(--text-3)}
+.input:focus,.select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-ring)}
+.input[aria-invalid="true"]{border-color:var(--err);box-shadow:0 0 0 3px color-mix(in srgb,var(--err) 16%,transparent)}
+.input[disabled],.input[readonly]{background:var(--sunken);color:var(--text-2);border-color:var(--border)}
+.select{appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238992A3' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+.input-wrap{position:relative;display:flex;align-items:center}
+.input-wrap>svg{position:absolute;left:10px;color:var(--text-3);pointer-events:none}
+.input-wrap .input{padding-left:32px}
+.input-wrap .suffix{position:absolute;right:4px}
+.seg{display:inline-flex;padding:2px;border-radius:var(--r-md);background:var(--sunken);border:1px solid var(--border);gap:2px}
+.seg button{height:26px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--text-2);font-size:var(--fs-12);font-weight:550;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:var(--sh-sm)}
+.check{appearance:none;width:16px;height:16px;border-radius:4px;border:1.5px solid var(--border-strong);background:var(--surface);display:inline-grid;place-items:center;margin:0;cursor:pointer;flex:none}
+.check:checked{background:var(--brand);border-color:var(--brand);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 8.5 2.5 2.5L12 5.5'/%3E%3C/svg%3E")}
+.check:disabled{opacity:.45;cursor:not-allowed}
+.check:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.check-row{display:flex;gap:10px;align-items:flex-start;font-size:var(--fs-13);cursor:pointer}
+.check-row .check{margin-top:2px}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.tabs button{position:relative;height:40px;padding:0 2px;border:0;background:none;color:var(--text-3);font-weight:550;font-size:var(--fs-13);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected="true"]{color:var(--text)}
+.tabs button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--brand)}
+.count{font-size:var(--fs-11);font-weight:600;padding:0 6px;border-radius:var(--r-full);background:var(--sunken);color:var(--text-2);line-height:18px}
+.alert{display:flex;gap:10px;padding:10px 12px;border-radius:var(--r-md);border:1px solid;font-size:var(--fs-13);align-items:flex-start}
+.alert>svg{margin-top:2px}
+.alert b{display:block;font-weight:600}
+.alert p{color:var(--text-2)}
+.a-ok{background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok)}
+.a-warn{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn)}
+.a-err{background:var(--err-bg);border-color:var(--err-border);color:var(--err)}
+.a-info{background:var(--brand-subtle);border-color:color-mix(in srgb,var(--brand) 25%,transparent);color:var(--brand-text)}
+.a-neutral{background:var(--panel);border-color:var(--border);color:var(--text-2)}
+.a-proto{background:var(--ai-subtle);border-color:var(--ai-border);border-style:dashed;color:var(--ai-text)}
+.skel{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--skel-a) 25%,var(--skel-b) 50%,var(--skel-a) 75%);background-size:200% 100%;animation:sk 1.4s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;animation:rot .8s linear infinite;flex:none}
+@keyframes rot{to{transform:rotate(360deg)}}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:40px 20px}
+.empty .art{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--border);box-shadow:0 0 0 6px var(--panel);color:var(--text-3);margin-bottom:8px}
+.empty.err .art{color:var(--err);background:var(--err-bg);border-color:var(--err-border);box-shadow:0 0 0 6px var(--err-bg)}
+.empty p{color:var(--text-2);font-size:var(--fs-13);max-width:380px}
+.kv{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,1fr);gap:0;font-size:var(--fs-13)}
+.kv dt{color:var(--text-3);padding:8px 0;border-bottom:1px solid var(--border-subtle)}
+.kv dd{margin:0;padding:8px 0;border-bottom:1px solid var(--border-subtle);overflow-wrap:anywhere}
+.kv>:nth-last-child(-n+2){border-bottom:0}
+
+/* ---------- Prototype control bar ---------- */
+.proto{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;background:#141A26;color:#C9D2E0;font-size:12px;border-bottom:2px dashed #6A35D9}
+.proto .ptag{display:inline-flex;align-items:center;gap:6px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11px;color:#D3B8FF}
+.proto label{display:inline-flex;align-items:center;gap:6px}
+.proto select,.proto button{height:28px;border-radius:6px;border:1px solid #3A4458;background:#1E2535;color:#E9EDF4;font-size:12px;padding:0 8px;cursor:pointer}
+.proto select:focus-visible,.proto button:focus-visible{outline:2px solid #B79CFF;outline-offset:1px}
+.proto button[aria-pressed="true"]{background:#3C2B6E;border-color:#7C4DFF}
+.proto .grp{display:inline-flex;gap:2px}
+.proto .sp{flex:1}
+.proto .note{color:#8B95A8}
+
+/* ---------- Auth layout ---------- */
+.auth{min-height:calc(100vh - 46px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.auth-art{position:relative;overflow:hidden;background:radial-gradient(1200px 600px at 10% 0%,#2F55E4 0%,transparent 55%),radial-gradient(900px 500px at 100% 100%,#6A35D9 0%,transparent 55%),#0B1020;color:#E9EDF4;padding:48px;display:flex;flex-direction:column}
+.auth-art::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:32px 32px;mask-image:linear-gradient(180deg,#000 0,transparent 85%);pointer-events:none}
+.auth-art>*{position:relative;z-index:1}
+.auth-art h2{font-size:34px;line-height:1.15;letter-spacing:-.025em;font-weight:650;margin-top:auto;max-width:440px}
+.auth-art p{color:#AFC0DA;margin-top:12px;max-width:420px}
+.auth-art ul{list-style:none;padding:0;margin:28px 0 0;display:flex;flex-direction:column;gap:12px}
+.auth-art li{display:flex;gap:10px;align-items:center;color:#D6DEEB;font-size:13px}
+.auth-art li span{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+.auth-art .foot{margin-top:40px;font-size:12px;color:#8796B4}
+.auth-main{display:flex;align-items:center;justify-content:center;padding:40px 24px;background:var(--surface)}
+.auth-card{width:100%;max-width:420px;display:flex;flex-direction:column;gap:20px}
+.auth-card .head{display:flex;flex-direction:column;gap:6px}
+.auth-card .head p{color:var(--text-2)}
+.auth-icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--brand-subtle);color:var(--brand-text);border:1px solid color-mix(in srgb,var(--brand) 25%,transparent);margin-bottom:6px}
+.auth-icon.err{background:var(--err-bg);color:var(--err);border-color:var(--err-border)}
+.auth-icon.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-border)}
+.auth-icon.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-border)}
+.logo{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(140deg,#2F55E4 0%,#6A35D9 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px rgba(47,85,228,.35);color:#fff;flex:none}
+.logo svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.wordmark{font-weight:700;font-size:15px;letter-spacing:-.02em}
+.otp{display:flex;gap:8px;justify-content:space-between}
+.otp input{width:100%;max-width:52px;height:56px;text-align:center;font-family:var(--mono);font-size:22px;font-weight:600;border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--surface);color:var(--text)}
+.otp input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-ring)}
+.otp .gap{width:8px;flex:none}
+.otp.bad input{border-color:var(--err)}
+.stepper{display:flex;gap:6px;align-items:center}
+.stepper .st{flex:1;display:flex;flex-direction:column;gap:6px}
+.stepper .bar{height:4px;border-radius:4px;background:var(--border)}
+.stepper .st.done .bar,.stepper .st.cur .bar{background:var(--brand)}
+.stepper .st span{font-size:11px;font-weight:600;color:var(--text-3)}
+.stepper .st.cur span{color:var(--brand-text)}
+.qr-wrap{display:flex;gap:16px;align-items:center;padding:16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--panel)}
+.qr{width:148px;height:148px;background:#fff;border-radius:10px;padding:8px;border:1px solid var(--border);flex:none;position:relative}
+.qr .lab{position:absolute;inset:auto 0 -22px 0;text-align:center;font-size:10px;color:var(--text-3)}
+.secret-key{font-family:var(--mono);font-size:13px;letter-spacing:.08em;padding:6px 8px;border-radius:6px;background:var(--surface);border:1px dashed var(--border-strong);word-break:break-all}
+.rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:var(--fs-12)}
+.rules li{display:flex;gap:6px;align-items:center;color:var(--text-3)}
+.rules li.ok{color:var(--ok)}
+.codes{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:12px;border-radius:var(--r-lg);background:var(--panel);border:1px solid var(--border)}
+.codes span{font-family:var(--mono);font-size:13px;padding:6px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--border-subtle);text-align:center;letter-spacing:.06em}
+
+/* ---------- App shell ---------- */
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:calc(100vh - 46px)}
+.side{display:flex;flex-direction:column;gap:14px;padding:14px 12px;position:sticky;top:46px;height:calc(100vh - 46px);overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 6px}
+.scope{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--border);box-shadow:var(--sh-xs)}
+.scope .av{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.scope .t{font-weight:600;font-size:var(--fs-13);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scope .s{font-size:var(--fs-11);color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scope.platform{background:var(--plat);border-color:var(--plat);color:var(--plat-text)}
+.scope.platform .s{color:color-mix(in srgb,var(--plat-text) 70%,transparent)}
+.navg{display:flex;flex-direction:column;gap:1px}
+.navg .eyebrow{padding:0 8px 4px}
+.nl{display:flex;align-items:center;gap:10px;height:34px;padding:0 8px;border-radius:var(--r-md);color:var(--text-2);text-decoration:none;font-weight:500;font-size:var(--fs-13);border:1px solid transparent;background:none;width:100%;cursor:pointer;text-align:left}
+.nl:hover{background:var(--hover);color:var(--text)}
+.nl[aria-current="page"]{background:var(--surface);color:var(--text);border-color:var(--border);box-shadow:var(--sh-xs);font-weight:600}
+.nl[aria-current="page"] svg{color:var(--brand-text)}
+.nl .count{margin-left:auto}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.sess{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--border-subtle);font-size:var(--fs-12);color:var(--text-2)}
+.sess b{color:var(--text);font-weight:600}
+.sess.low{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn)}
+.sess.low b{color:var(--warn)}
+.meter{height:4px;border-radius:4px;background:var(--border);overflow:hidden;margin-top:4px}
+.meter i{display:block;height:100%;background:var(--brand);border-radius:4px;transition:width 1s linear}
+.sess.low .meter i{background:var(--warn)}
+.user{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--r-md);border:0;background:none;cursor:pointer;width:100%;text-align:left}
+.user:hover{background:var(--hover)}
+.uav{width:28px;height:28px;border-radius:50%;background:linear-gradient(140deg,#3C4A66,#1B2333);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;flex:none}
+.main{min-width:0;margin:8px 8px 8px 0;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--sh-sm);display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;min-height:54px;padding:0 20px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.crumbs{display:flex;align-items:center;gap:6px;font-size:var(--fs-13);color:var(--text-3);min-width:0;flex-wrap:wrap}
+.crumbs button{border:0;background:none;padding:2px 4px;border-radius:4px;color:var(--text-2);cursor:pointer;font-size:var(--fs-13)}
+.crumbs button:hover{background:var(--hover);color:var(--text)}
+.crumbs .cur{color:var(--text);font-weight:600}
+.crumbs .sl{color:var(--border-strong)}
+.top .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.scope-strip{display:flex;align-items:center;gap:8px;padding:8px 20px;font-size:var(--fs-12);border-bottom:1px solid var(--border);background:var(--panel);color:var(--text-2)}
+.scope-strip.platform{background:color-mix(in srgb,var(--plat) 6%,var(--surface))}
+.banner{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:var(--fs-13);border-bottom:1px solid}
+.banner .btn{margin-left:auto}
+.content{padding:24px 24px 40px;display:flex;flex-direction:column;gap:20px;max-width:1280px;width:100%}
+.page-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.page-h p{color:var(--text-2);margin-top:4px;max-width:720px}
+.metric{padding:16px;display:flex;flex-direction:column;gap:6px}
+.metric .k{font-size:var(--fs-12);color:var(--text-3);font-weight:550;display:flex;align-items:center;gap:6px}
+.metric .v{font-size:var(--fs-24);font-weight:650;letter-spacing:-.02em}
+.metric .v.na{color:var(--text-3);font-size:var(--fs-20)}
+
+/* ---------- Tables ---------- */
+.toolbar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.toolbar .input-wrap{width:260px;max-width:100%}
+.tw{overflow-x:auto;position:relative}
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-13)}
+.t th{text-align:left;font-size:var(--fs-12);font-weight:600;color:var(--text-2);background:var(--panel);height:36px;padding:0 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+.t td{height:var(--row);padding:8px 14px;border-bottom:1px solid var(--border-subtle);vertical-align:middle;white-space:nowrap}
+.t tbody tr:last-child td{border-bottom:0}
+.t tbody tr.click{cursor:pointer}
+.t tbody tr.click:hover td{background:var(--hover)}
+.t tbody tr.click:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.t .who{display:flex;align-items:center;gap:10px}
+.t .who .uav{width:26px;height:26px;font-size:10px}
+.t .who b{font-weight:600;display:block;line-height:1.2}
+.t .who small{color:var(--text-3);font-family:var(--mono);font-size:11.5px}
+.t .r{text-align:right}
+.pager{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--border);font-size:var(--fs-12);color:var(--text-3);flex-wrap:wrap}
+.pager .btns{margin-left:auto;display:flex;gap:6px}
+
+/* ---------- Permissions ---------- */
+.perm-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px}
+.plist{display:flex;flex-direction:column;padding:6px}
+.pitem{display:flex;align-items:center;gap:10px;padding:8px;border-radius:var(--r-md);border:0;background:none;width:100%;cursor:pointer;text-align:left}
+.pitem:hover{background:var(--hover)}
+.pitem[aria-current="true"]{background:var(--selected)}
+.pitem b{font-size:13px;font-weight:600;display:block;line-height:1.2}
+.pitem small{font-size:11px;color:var(--text-3)}
+table.mx{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-13)}
+.mx th,.mx td{padding:10px 12px;border-bottom:1px solid var(--border-subtle);text-align:center;vertical-align:middle}
+.mx th:first-child,.mx td:first-child{text-align:left}
+.mx thead th{background:var(--panel);font-size:var(--fs-12);color:var(--text-2);font-weight:600;border-bottom:1px solid var(--border)}
+.mx td .bn{font-weight:600;display:flex;align-items:center;gap:8px}
+.mx td .bd{font-size:var(--fs-12);color:var(--text-3);margin-top:2px;font-weight:400;white-space:normal}
+.mx td.changed{background:color-mix(in srgb,var(--warn-bg) 80%,transparent);box-shadow:inset 0 0 0 1.5px var(--warn)}
+.mx .inh{font-size:10.5px;color:var(--text-3);display:block;margin-top:3px}
+.mx .lockc{color:var(--text-3);display:inline-flex;gap:4px;align-items:center;font-size:11.5px}
+.prodcard{border:1.5px solid var(--err-border);border-radius:var(--r-lg);background:linear-gradient(180deg,var(--err-bg),var(--surface) 70%);padding:16px;display:flex;gap:14px;align-items:flex-start}
+.prodcard .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--err-solid);color:#fff;flex:none}
+.switch{position:relative;width:36px;height:20px;border-radius:var(--r-full);background:var(--border-strong);border:0;cursor:pointer;flex:none;transition:background .15s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s var(--ease)}
+.switch[aria-checked="true"]{background:var(--err-solid)}
+.switch.brand[aria-checked="true"]{background:var(--brand)}
+.switch[aria-checked="true"]::after{transform:translateX(16px)}
+.switch:disabled{opacity:.45;cursor:not-allowed}
+.dirtybar{position:sticky;bottom:12px;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:var(--r-lg);background:var(--plat);color:var(--plat-text);box-shadow:var(--sh-lg);font-size:var(--fs-13);z-index:5}
+.dirtybar .btn-ghost{color:inherit;opacity:.8}
+.dirtybar .btn-ghost:hover{background:rgba(127,127,127,.2);opacity:1}
+.role-card{padding:16px;display:flex;flex-direction:column;gap:10px}
+.role-card ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.role-card li{display:flex;gap:8px;align-items:flex-start;color:var(--text-2)}
+.role-card li svg{margin-top:2px}
+.role-card li.no{color:var(--text-3)}
+.choice{display:flex;gap:12px;padding:14px;border:1.5px solid var(--border);border-radius:var(--r-lg);cursor:pointer;background:var(--surface);align-items:flex-start}
+.choice:hover{border-color:var(--border-strong)}
+.choice:has(input:checked){border-color:var(--brand);background:var(--selected)}
+.choice input{margin-top:3px;accent-color:var(--brand)}
+.choice b{display:block;font-weight:600;font-size:13px}
+.choice span{font-size:12px;color:var(--text-2)}
+
+/* ---------- Credential panel ---------- */
+.cred{border:1.5px solid var(--warn-border);border-radius:var(--r-lg);overflow:hidden}
+.cred-h{display:flex;gap:10px;align-items:center;padding:12px 16px;background:var(--warn-bg);color:var(--warn);font-weight:600;font-size:13px}
+.cred-b{padding:16px;display:flex;flex-direction:column;gap:12px}
+.cred-val{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--border)}
+.cred-val .mono{font-size:15px;letter-spacing:.06em;flex:1;overflow-wrap:anywhere}
+
+/* ---------- Dialog & drawer ---------- */
+dialog.dlg{border:1px solid var(--border);padding:0;border-radius:var(--r-xl);background:var(--surface);color:var(--text);box-shadow:var(--sh-lg);width:min(520px,calc(100vw - 32px))}
+dialog::backdrop{background:var(--scrim);backdrop-filter:blur(2px)}
+dialog.dlg[open]{animation:pop .16s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+.dlg-b{padding:22px 22px 18px;display:flex;flex-direction:column;gap:14px}
+.dlg-h{display:flex;gap:14px}
+.dlg-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--brand-subtle);color:var(--brand-text);border:1px solid color-mix(in srgb,var(--brand) 25%,transparent)}
+.dlg-ic.err{background:var(--err-bg);color:var(--err);border-color:var(--err-border)}
+.dlg-ic.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-border)}
+.dlg-h p{color:var(--text-2);font-size:var(--fs-13);margin-top:3px}
+.conseq{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--border-subtle);font-size:var(--fs-13)}
+.conseq div{display:flex;gap:8px;align-items:flex-start;color:var(--text-2)}
+.conseq svg{margin-top:2px}
+.conseq .y{color:var(--err)}.conseq .n{color:var(--ok)}.conseq .p{color:var(--brand-text)}
+.dlg-f{display:flex;justify-content:flex-end;gap:8px;padding:12px 22px;border-top:1px solid var(--border);background:var(--panel);border-radius:0 0 var(--r-xl) var(--r-xl);flex-wrap:wrap}
+dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(520px,100vw);border:0;border-left:1px solid var(--border);padding:0;background:var(--surface);color:var(--text);box-shadow:var(--sh-lg)}
+dialog.drawer[open]{display:flex;flex-direction:column;animation:slide .2s var(--ease)}
+@keyframes slide{from{transform:translateX(24px);opacity:0}}
+.dr-h{display:flex;align-items:flex-start;gap:12px;padding:18px 20px;border-bottom:1px solid var(--border)}
+.dr-b{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:18px}
+.dr-sec h3{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-3);margin-bottom:4px}
+.redact{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:var(--r-md);border:1px dashed var(--border-strong);background:var(--panel);font-size:12px;color:var(--text-2)}
+.redact .chips{display:flex;flex-wrap:wrap;gap:6px}
+.redact .chips span{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:5px;background:var(--surface);border:1px solid var(--border);font-size:11.5px}
+.copyable{display:inline-flex;align-items:center;gap:6px}
+.menu{position:fixed;z-index:80;min-width:220px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-lg);padding:6px;font-size:var(--fs-13);display:none}
+.menu.open{display:block;animation:pop .14s var(--ease)}
+.menu .mi{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:0 10px;border-radius:var(--r-sm);border:0;background:none;color:var(--text);cursor:pointer;text-align:left;font-size:var(--fs-13)}
+.menu .mi:hover,.menu .mi:focus-visible{background:var(--hover);outline:none}
+.menu .mi.danger{color:var(--err)}
+.menu .mi.danger:hover{background:var(--err-bg)}
+.menu .mi[aria-disabled="true"]{color:var(--text-3);cursor:not-allowed}
+.menu .mi small{margin-left:auto;color:var(--text-3);font-size:11px}
+.menu hr{border:0;border-top:1px solid var(--border);margin:6px 0}
+.toasts{position:fixed;right:16px;bottom:16px;z-index:90;display:flex;flex-direction:column;gap:8px;max-width:min(400px,calc(100vw - 32px))}
+.toast{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--border);box-shadow:var(--sh-lg);font-size:13px;animation:pop .16s var(--ease)}
+.toast b{display:block;font-weight:600}
+.toast p{color:var(--text-2)}
+.toast .ti{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff}
+
+/* ---------- Audit ---------- */
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--border);align-items:flex-end}
+.filters .field{gap:4px}
+.filters .field label{font-size:11px;color:var(--text-3);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.filters .select,.filters .input{height:30px;font-size:12.5px;min-width:130px}
+.filters .input[type="date"]{min-width:140px}
+.chips-active{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--border-subtle);align-items:center;font-size:12px;color:var(--text-3)}
+.fchip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 4px 0 8px;border-radius:var(--r-full);background:var(--selected);color:var(--brand-text);font-size:12px;font-weight:550;border:0;cursor:pointer}
+.fchip:hover{filter:brightness(.96)}
+.evt{display:flex;align-items:center;gap:8px}
+.evt .ei{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--border);color:var(--text-2);flex:none}
+.evt b{font-weight:600}
+.out-ok{color:var(--ok);display:inline-flex;gap:5px;align-items:center;font-weight:550}
+.out-fail{color:var(--err);display:inline-flex;gap:5px;align-items:center;font-weight:550}
+.out-deny{color:var(--warn);display:inline-flex;gap:5px;align-items:center;font-weight:550}
+
+/* ---------- IP ---------- */
+.ip-add{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px;align-items:start;padding:16px;border-bottom:1px solid var(--border)}
+.ip-add .btn{margin-top:24px}
+
+/* ---------- Module cards ---------- */
+.mod{padding:16px;display:flex;flex-direction:column;gap:10px}
+.mod .mh{display:flex;align-items:center;gap:10px}
+.mod .mi2{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--brand-subtle);color:var(--brand-text);flex:none}
+.mod.off{background:var(--panel);border-style:dashed}
+.mod.off .mi2{background:var(--sunken);color:var(--text-3)}
+.mod.off h3{color:var(--text-2)}
+
+/* ---------- Responsive ---------- */
+.only-m{display:none!important}
+@media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.perm-layout{grid-template-columns:1fr}.plist{flex-direction:row;overflow-x:auto}.pitem{min-width:200px}}
+@media (max-width:900px){
+  .auth{grid-template-columns:minmax(0,1fr)}.auth-art{display:none}
+  .seg{flex-wrap:wrap}
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;inset:0 auto 0 0;top:0;width:280px;height:100vh;z-index:70;background:var(--canvas);border-right:1px solid var(--border);transform:translateX(-105%);transition:transform .2s var(--ease)}
+  .side.open{transform:none;box-shadow:var(--sh-lg)}
+  .main{margin:6px}
+  .only-m{display:inline-flex!important}
+  .top{padding:8px 12px}
+  .content{padding:16px 14px 32px}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .ip-add{grid-template-columns:1fr}.ip-add .btn{margin-top:0}
+  .proto{position:static}
+  .kv{grid-template-columns:1fr}.kv dt{border:0;padding-bottom:0}
+  .scope-strip,.banner{padding-left:14px;padding-right:14px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.6"/><path d="M5 5.5v5.5c0 1.4 3.1 2.6 7 2.6"/><path d="M19 5.5V9"/><circle cx="17.5" cy="15.5" r="2"/><path d="M12 13.6V18c0 1.4 1.6 2.2 3.2 2.2h.8M17.5 17.5v3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-org" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></symbol>
+  <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/></symbol>
+  <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 10"/></symbol>
+  <symbol id="i-xc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-chevr" viewBox="0 0 24 24"><path d="m10 7 5 5-5 5"/></symbol>
+  <symbol id="i-chevl" viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></symbol>
+  <symbol id="i-schema" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/><path d="M10 6h4M6.5 9v6a3 3 0 0 0 3 3H14"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/></symbol>
+  <symbol id="i-unplug" viewBox="0 0 24 24"><path d="m19 5 3-3M2 22l3-3M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4zM12 6l6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L3 9M3 4v5h5M4 13a8 8 0 0 0 14.5 4.5L21 15M21 20v-5h-5"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></symbol>
+  <symbol id="i-login" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+</svg>
+
+<div class="proto" role="region" aria-label="Prototype controls (not part of the product)">
+  <span class="ptag"><svg class="i sm"><use href="#i-layers"/></svg>Prototype controls</span>
+  <label>Persona
+    <select id="pPersona" aria-label="Persona">
+      <option value="signedout">Signed out</option>
+      <option value="sa">Platform Super Admin</option>
+      <option value="oa" selected>Organization Admin</option>
+      <option value="dev">Developer</option>
+    </select></label>
+  <label>Screen <select id="pScreen" aria-label="Jump to screen"></select></label>
+  <label>Data state
+    <span class="grp" id="pSim" role="group" aria-label="Simulated data state">
+      <button type="button" data-sim="normal" aria-pressed="true">Normal</button>
+      <button type="button" data-sim="loading" aria-pressed="false">Loading</button>
+      <button type="button" data-sim="empty" aria-pressed="false">Empty</button>
+      <button type="button" data-sim="error" aria-pressed="false">Error</button>
+    </span></label>
+  <label>Session
+    <select id="pSession" aria-label="Session simulation">
+      <option value="">Simulate…</option>
+      <option value="warn">Jump to 5 min left (absolute)</option>
+      <option value="idle">Show idle warning (30 min)</option>
+      <option value="expire">Expire session now</option>
+      <option value="denied">Developer opens an admin page</option>
+      <option value="suspended">Suspended account signs in</option>
+    </select></label>
+  <span class="sp"></span>
+  <span class="note">No backend · no requests · no storage · illustrative data</span>
+  <span class="grp"><button type="button" data-theme-set="light" aria-pressed="true" aria-label="Light mode"><svg class="i xs"><use href="#i-sun"/></svg></button><button type="button" data-theme-set="dark" aria-pressed="false" aria-label="Dark mode"><svg class="i xs"><use href="#i-moon"/></svg></button></span>
+</div>
+
+<div id="root"></div>
+<dialog class="dlg" id="dlg"></dialog>
+<dialog class="drawer" id="drawer" aria-labelledby="drTitle"></dialog>
+<div class="menu" id="pop" role="menu"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+/* ======================================================================
+   Prototype rules: no network, no storage, no generated secrets.
+   Every "success" after a confirmation is labelled "no request sent".
+   ====================================================================== */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic=(n,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const root=$('#root'),dlg=$('#dlg'),drawer=$('#drawer'),pop=$('#pop');
+const SESSION_MAX=120*60;
+
+/* ---------------- Illustrative data ---------------- */
+const ORG={name:'Example Organization',id:'example-org',created:'2026-11-04',status:'Active'};
+const ORGS=[
+  {name:'Example Organization',id:'example-org',created:'2026-11-04',admin:'sample.admin',status:'Active'},
+  {name:'Sample Health Council',id:'sample-health',created:'2026-11-18',admin:'sh.admin',status:'Active'},
+  {name:'Demo Logistics Ltd',id:'demo-logistics',created:'2026-12-01',admin:'dl.admin',status:'Pending activation'},
+  {name:'Example Utilities',id:'example-utilities',created:'2026-12-09',admin:'eu.admin',status:'Suspended'},
+  {name:'Sample Retail Group',id:'sample-retail',created:'2026-12-15',admin:'sr.admin',status:'Active'}
+];
+const MEMBERS=[
+  {u:'sample.admin',n:'Sample Admin',role:'Organization Admin',act:'Activated',status:'Active',last:'2026-12-20 09:12',created:'2026-11-04',me:true},
+  {u:'sample.admin2',n:'Sample Admin Two',role:'Organization Admin',act:'Pending',status:'Active',last:'—',created:'2026-12-19'},
+  {u:'sample.dev1',n:'Sample Developer One',role:'Developer',act:'Activated',status:'Active',last:'2026-12-20 08:47',created:'2026-11-06'},
+  {u:'sample.dev2',n:'Sample Developer Two',role:'Developer',act:'Activated',status:'Active',last:'2026-12-19 17:30',created:'2026-11-06'},
+  {u:'sample.dev3',n:'Sample Developer Three',role:'Developer',act:'Pending',status:'Active',last:'—',created:'2026-12-18'},
+  {u:'sample.dev4',n:'Sample Developer Four',role:'Developer',act:'Activated',status:'Suspended',last:'2026-12-02 11:05',created:'2026-11-10'},
+  {u:'sample.dev5',n:'Sample Developer Five',role:'Developer',act:'Activated',status:'Revoked',last:'2026-11-28 15:22',created:'2026-11-10'}
+];
+const stateOf=m=>m.status!=='Active'?m.status:(m.act==='Pending'?'Pending activation':'Active');
+const orgMembers=o=>o.id==='example-org'?MEMBERS:[
+  {u:o.admin,n:'Sample Admin ('+o.id+')',role:'Organization Admin',act:o.status==='Pending activation'?'Pending':'Activated',status:o.status==='Suspended'?'Suspended':'Active'},
+  {u:o.id.split('-')[0]+'.dev1',n:'Sample Developer',role:'Developer',act:'Activated',status:'Active'},
+  {u:o.id.split('-')[0]+'.dev2',n:'Sample Developer',role:'Developer',act:'Pending',status:'Active'}
+].slice(0,o.status==='Pending activation'?1:3);
+
+const BUNDLES=[
+  {k:'conn',n:'Connection management',d:'Register, test and configure database connections',icon:'plug'},
+  {k:'schema',n:'Schema exploration',d:'Browse schemas, tables, keys and relationships',icon:'schema'},
+  {k:'read',n:'Read-only query execution',d:'Run read-only queries and view results',icon:'code'},
+  {k:'write',n:'Write operations',d:'Insert, update and delete individual records',icon:'pen',prod:true},
+  {k:'bulk',n:'Bulk modifications',d:'Preview and apply multi-row updates',icon:'layers',prod:true}
+];
+const ENVS=['DEV','UAT','PROD'];
+const PROJECTS=['example-project','sample-portal'];
+const blank=()=>({project:new Set(),DEV:new Set(),UAT:new Set(),PROD:new Set(),prodWrite:false});
+const PERMS={
+  'sample.dev1':{audit:false,p:{'example-project':{project:new Set(['schema']),DEV:new Set(['read','write','bulk']),UAT:new Set(['read','write']),PROD:new Set(['read']),prodWrite:false},'sample-portal':blank()}},
+  'sample.dev2':{audit:true,p:{'example-project':{project:new Set(['schema','read']),DEV:new Set(['write','conn']),UAT:new Set(),PROD:new Set(),prodWrite:false},'sample-portal':{project:new Set(['schema']),DEV:new Set(['read']),UAT:new Set(),PROD:new Set(),prodWrite:false}}},
+  'sample.dev3':{audit:false,p:{'example-project':blank(),'sample-portal':blank()}},
+  'sample.dev4':{audit:false,p:{'example-project':{project:new Set(['schema','read']),DEV:new Set(['write']),UAT:new Set(),PROD:new Set(),prodWrite:false},'sample-portal':blank()}}
+};
+const IPS={
+  'sample.dev1':[{v:'203.0.113.10',label:'Office (example)',by:'sample.admin',at:'2026-11-06'},{v:'198.51.100.0/24',label:'VPN range (example)',by:'sample.admin',at:'2026-11-06'}],
+  'sample.dev2':[{v:'2001:db8:10::/48',label:'Remote office IPv6 (example)',by:'sample.admin',at:'2026-12-20'}],
+  'sample.dev3':[],'sample.dev4':[{v:'192.0.2.15',label:'Home (example)',by:'sample.admin',at:'2026-11-12'}]
+};
+let EID=0;
+const ev=(cat,ts,type,user,org,outcome,o={})=>({id:'evt_ex_'+String(++EID).padStart(4,'0'),cat,ts,type,user,org,outcome,
+  ip:o.ip||'203.0.113.10',project:o.project||null,env:o.env||null,db:o.db||null,dur:o.dur??null,rows:o.rows??null,
+  target:o.target||null,detail:o.detail||null,role:o.role||null,req:'req_ex_'+String(EID).padStart(6,'0'),sess:o.nosess?null:'sref_'+((EID*2654435761)>>>0).toString(16).slice(0,6)+'…'});
+const AUDIT=[
+  ev('sec','2026-12-20 09:12:05','Session created','sample.admin','example-org','Success',{role:'Organization Admin'}),
+  ev('sec','2026-12-20 09:12:04','TOTP verified','sample.admin','example-org','Success',{role:'Organization Admin'}),
+  ev('sec','2026-12-20 09:11:58','Login succeeded','sample.admin','example-org','Success',{role:'Organization Admin',detail:'Password accepted; TOTP required'}),
+  ev('sec','2026-12-20 09:05:41','Login failed','sample.dev4','example-org','Failure',{ip:'198.51.100.23',detail:'Account suspended',nosess:true}),
+  ev('sec','2026-12-20 08:58:10','Permissions assigned','sample.admin','example-org','Success',{project:'example-project',env:'UAT',target:'sample.dev1',detail:'Granted: Write operations'}),
+  ev('sec','2026-12-20 08:47:30','Login succeeded','sample.dev1','example-org','Success',{ip:'198.51.100.40',role:'Developer'}),
+  ev('sec','2026-12-20 08:40:12','IP allowlist changed','sample.admin','example-org','Success',{target:'sample.dev2',detail:'Added 2001:db8:10::/48'}),
+  ev('sec','2026-12-20 08:31:00','Login failed','sh.dev1','sample-health','Failure',{ip:'192.0.2.44',detail:'Invalid credentials',nosess:true}),
+  ev('sec','2026-12-20 08:30:12','TOTP verified','sr.dev2','sample-retail','Failure',{ip:'192.0.2.71',detail:'Code rejected',nosess:true}),
+  ev('sec','2026-12-19 18:02:00','Session expired','sample.dev2','example-org','Success',{ip:'198.51.100.41',detail:'Absolute lifetime reached (120 min)'}),
+  ev('sec','2026-12-19 17:45:22','Session revoked','sample.dev1','example-org','Success',{ip:'198.51.100.40',detail:'Signed out another session from Account & Security'}),
+  ev('sec','2026-12-19 16:20:03','User created','sample.admin','example-org','Success',{target:'sample.admin2',detail:'Initial role: Organization Admin'}),
+  ev('sec','2026-12-19 12:00:40','Session expired','sh.admin','sample-health','Success',{ip:'192.0.2.10',detail:'Idle timeout (30 min)'}),
+  ev('sec','2026-12-18 15:10:47','User created','sample.admin','example-org','Success',{target:'sample.dev3',detail:'Initial role: Developer'}),
+  ev('sec','2026-12-18 14:00:19','User promoted','sh.admin','sample-health','Success',{ip:'192.0.2.10',target:'sh.dev2',detail:'Developer → Organization Admin'}),
+  ev('sec','2026-12-15 10:00:00','Organization created','platform.admin','sample-retail','Success',{ip:'192.0.2.200',role:'Platform Super Admin',detail:'Initial Organization Admin: sr.admin'}),
+  ev('sec','2026-12-09 09:30:00','Organization created','platform.admin','example-utilities','Success',{ip:'192.0.2.200',role:'Platform Super Admin',detail:'Initial Organization Admin: eu.admin'}),
+  ev('sec','2026-12-02 11:06:12','User suspended','sample.admin','example-org','Success',{target:'sample.dev4',detail:'Active sessions signed out'}),
+  ev('sec','2026-11-28 15:30:00','User revoked','sample.admin','example-org','Success',{target:'sample.dev5'}),
+  ev('db','2026-12-20 10:02:10','Connection disconnected','sample.dev2','example-org','Success',{ip:'198.51.100.41',project:'example-project',env:'DEV',db:'example-db'}),
+  ev('db','2026-12-20 09:50:31','Connection tested','sample.dev2','example-org','Success',{ip:'198.51.100.41',project:'example-project',env:'DEV',db:'example-db',dur:310}),
+  ev('db','2026-12-20 09:45:02','Access denied','sample.dev2','example-org','Denied',{ip:'198.51.100.41',project:'example-project',env:'PROD',db:'example-db',detail:'Missing permission: Write operations (PROD)'}),
+  ev('db','2026-12-20 09:40:44','Bulk update executed','sample.dev2','example-org','Success',{ip:'198.51.100.41',project:'example-project',env:'DEV',db:'example-db',dur:1240,rows:240}),
+  ev('db','2026-12-20 09:31:20','Data updated','sample.dev1','example-org','Success',{ip:'198.51.100.40',project:'example-project',env:'UAT',db:'example-db',dur:18,rows:1}),
+  ev('db','2026-12-20 09:30:55','Write operation executed','sample.dev1','example-org','Failure',{ip:'198.51.100.40',project:'example-project',env:'UAT',db:'example-db',dur:9,rows:0,detail:'Rejected by database (constraint)'}),
+  ev('db','2026-12-20 09:24:13','Read operation executed','sample.dev1','example-org','Success',{ip:'198.51.100.40',project:'example-project',env:'DEV',db:'example-db',dur:42}),
+  ev('db','2026-12-20 09:21:40','Schema viewed','sample.dev1','example-org','Success',{ip:'198.51.100.40',project:'example-project',env:'DEV',db:'example-db',dur:85}),
+  ev('db','2026-12-20 09:20:02','Database accessed','sample.dev1','example-org','Success',{ip:'198.51.100.40',project:'example-project',env:'DEV',db:'example-db',dur:120}),
+  ev('db','2026-12-20 08:10:09','Read operation executed','sh.dev1','sample-health','Success',{ip:'192.0.2.44',project:'portal',env:'UAT',db:'reports-db',dur:64})
+];
+const EVT_ICON={'Login succeeded':'login','Login failed':'login','TOTP verified':'phone','Session created':'clock','Session expired':'clock','Session revoked':'logout','Organization created':'org','User created':'user-plus','User promoted':'arrow-up','Permissions assigned':'key','IP allowlist changed':'globe','User suspended':'pause','User revoked':'ban','Database accessed':'db','Schema viewed':'schema','Read operation executed':'code','Write operation executed':'pen','Data updated':'edit','Bulk update executed':'layers','Connection tested':'plug','Connection disconnected':'unplug','Access denied':'lock'};
+const orgName=id=>(ORGS.find(o=>o.id===id)||{name:id}).name;
+
+/* ---------------- App state ---------------- */
+const S={persona:'oa',route:'oa-overview',sim:'normal',dirty:false,
+  loginPath:'returning',loginAs:'oa',useRecovery:false,expReason:'absolute',
+  sessLeft:102*60,warned:false,idleTimer:null,
+  orgId:'example-org',orgQ:'',orgStatus:'All',
+  memberU:'sample.dev1',memQ:'',memRole:'All',memState:'All',memberTab:'overview',orgTab:'members',
+  permU:'sample.dev1',permProject:'example-project',permTab:'devs',draft:null,
+  ipU:'sample.dev1',
+  audit:{platform:{tab:'sec',f:{},page:0},org:{tab:'sec',f:{},page:0}},
+  created:null,newMember:null,onbUser:'sample.dev3'};
+const HOME={sa:'sa-overview',oa:'oa-overview',dev:'dev-overview',signedout:'login'};
+
+/* ---------------- Routes ---------------- */
+const R={
+  'login':{a:'auth',t:'Sign in'},'totp':{a:'auth',t:'Two-step verification'},
+  'onb-qr':{a:'auth',t:'Onboarding · Authenticator setup'},'onb-verify':{a:'auth',t:'Onboarding · Verify code'},'onb-password':{a:'auth',t:'Onboarding · Permanent password'},'onb-recovery':{a:'auth',t:'Onboarding · Recovery codes'},'onb-done':{a:'auth',t:'Onboarding · Account active'},
+  'expired':{a:'auth',t:'Session expired'},'suspended':{a:'auth',t:'Account suspended'},'denied':{a:'auth',t:'Access denied (sign-in)'},
+  'sa-overview':{a:'sa',t:'Overview',nav:'sa-overview',c:['Platform','Overview']},
+  'sa-orgs':{a:'sa',t:'Organizations',nav:'sa-orgs',c:['Platform','Organizations']},
+  'sa-org-new':{a:'sa',t:'Create organization',nav:'sa-orgs',c:['Platform','Organizations','Create organization']},
+  'sa-org':{a:'sa',t:'Organization detail (read-only)',nav:'sa-orgs',c:['Platform','Organizations','*org']},
+  'sa-audit':{a:'sa',t:'Platform audit',nav:'sa-audit',c:['Platform','Platform Audit']},
+  'sa-settings':{a:'sa',t:'Settings',nav:'sa-settings',c:['Platform','Settings']},
+  'oa-overview':{a:'oa',t:'Overview',nav:'oa-overview',c:['Example Organization','Overview']},
+  'oa-members':{a:'oa',t:'Members',nav:'oa-members',c:['Example Organization','Members']},
+  'oa-member-new':{a:'oa',t:'Add member',nav:'oa-members',c:['Example Organization','Members','Add member']},
+  'oa-member':{a:'oa',t:'Member detail',nav:'oa-members',c:['Example Organization','Members','*member']},
+  'oa-perms':{a:'oa',t:'Roles & Permissions',nav:'oa-perms',c:['Example Organization','Roles & Permissions']},
+  'oa-ip':{a:'oa',t:'IP Access',nav:'oa-ip',c:['Example Organization','IP Access']},
+  'oa-audit':{a:'oa',t:'Security Audit',nav:'oa-audit',c:['Example Organization','Security Audit']},
+  'oa-settings':{a:'oa',t:'Settings',nav:'oa-settings',c:['Example Organization','Settings']},
+  'dev-overview':{a:'dev',t:'Overview',nav:'dev-overview',c:['Example Organization','Overview']},
+  'dev-modules':{a:'dev',t:'Assigned Modules',nav:'dev-modules',c:['Example Organization','Assigned Modules']},
+  'account':{a:'any',t:'Account & Security',nav:'account',c:['Account & Security']}
+};
+const NAV={
+  sa:[['sa-overview','Overview','home'],['sa-orgs','Organizations','org'],['sa-audit','Platform Audit','history'],['sa-settings','Settings','settings']],
+  oa:[['oa-overview','Overview','home'],['oa-members','Members','users'],['oa-perms','Roles & Permissions','key'],['oa-ip','IP Access','globe'],['oa-audit','Security Audit','history'],['oa-settings','Settings','settings']],
+  dev:[['dev-overview','Overview','home'],['dev-modules','Assigned Modules','grid'],['account','Account & Security','shield']]
+};
+const ME={sa:{u:'platform.admin',n:'Platform Admin',ini:'PA'},oa:{u:'sample.admin',n:'Sample Admin',ini:'SA'},dev:{u:'sample.dev1',n:'Sample Developer One',ini:'SD'}};
+
+/* ---------------- Navigation ---------------- */
+function go(route,opt={}){
+  if(!R[route])route=HOME[S.persona]||'login';
+  if(S.dirty&&!opt.force&&route!==S.route){
+    return confirmDlg({tone:'warn',icon:'alert',title:'Discard unsaved changes?',body:'You have changes on this page that have not been applied.',confirm:'Discard changes',danger:true,cancel:'Keep editing',onConfirm:()=>{S.dirty=false;S.draft=null;go(route,Object.assign({},opt,{force:true}))}});
+  }
+  if(route!==S.route){S.created=null;S.newMember=null;S.dirty=false;S.draft=null}
+  S.route=route;
+  if(location.hash!=='#'+route)history.replaceState(null,'','#'+route);
+  closePop();render(true);
+}
+function signIn(persona){S.persona=persona;S.sessLeft=SESSION_MAX;S.warned=false;$('#pPersona').value=persona;go(HOME[persona],{force:true})}
+function signOut(route='login'){S.persona='signedout';$('#pPersona').value='signedout';S.dirty=false;go(route,{force:true})}
+function expire(reason){S.expReason=reason;if(dlg.open)dlg.close();if(drawer.open)drawer.close();signOut('expired')}
+
+/* ---------------- Render root ---------------- */
+function render(focus){
+  const r=R[S.route];
+  let html;
+  if(r.a==='auth')html=authLayout(AUTH[S.route]());
+  else if(S.persona==='signedout'){S.route='login';html=authLayout(AUTH.login())}
+  else if(r.a!=='any'&&r.a!==S.persona)html=shell(denied403(r));
+  else html=shell(PAGES[S.route]());
+  root.innerHTML=html;
+  $('#pScreen').value=S.route;
+  afterRender();
+  if(focus){const h=$('#root h1');if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true})}window.scrollTo(0,0)}
+  document.title=r.t+' · StackNerve prototype';
+}
+function afterRender(){
+  updateSession();
+  if(S.route==='oa-perms')bindPerms();
+}
+
+/* ---------------- Shared fragments ---------------- */
+const badgeState=s=>({'Active':'<span class="badge b-ok"><span class="dot"></span>Active</span>','Pending activation':'<span class="badge b-info"><span class="dot"></span>Pending activation</span>','Suspended':'<span class="badge b-warn"><span class="dot"></span>Suspended</span>','Revoked':'<span class="badge b-neutral"><span class="dot"></span>Revoked</span>'}[s]||esc(s));
+const badgeRole=r=>r==='Organization Admin'?'<span class="badge b-info">'+ic('shield','xs')+'Organization Admin</span>':r==='Platform Super Admin'?'<span class="badge b-plat">Platform Super Admin</span>':'<span class="badge b-neutral">Developer</span>';
+const initials=n=>n.split(/[\s.]+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
+const proto=t=>`<div class="alert a-proto">${ic('layers')}<div><b>Prototype</b><p style="color:inherit">${t}</p></div></div>`;
+function pageH(title,sub,actions=''){return `<div class="page-h"><div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="row">${actions}</div></div>`}
+function simBlock(kind,colspan){
+  const s=S.sim;
+  if(s==='loading'){const rows=[0,1,2,3,4].map(()=>`<tr>${Array.from({length:colspan},(_,i)=>`<td><div class="skel" style="width:${[70,55,40,60,35][i%5]}%"></div></td>`).join('')}</tr>`).join('');return {html:rows,state:'loading'}}
+  if(s==='empty'){const E={orgs:['org','No organizations yet','Create the first organization to provision its initial Organization Admin.'],members:['users','No members match','Adjust filters or add a member to this organization.'],audit:['history','No events in this range','Try widening the date range or removing filters.'],ip:['globe','No IP restrictions','Add an address or CIDR range to restrict where this developer can sign in from.'],sessions:['monitor','No other active sessions','Only this session is signed in.'],generic:['file','Nothing here yet','This list is empty.']}[kind]||['file','Nothing here yet',''];
+    return {html:`<tr><td colspan="${colspan}" style="white-space:normal"><div class="empty"><div class="art">${ic(E[0],'lg')}</div><h3>${E[1]}</h3><p>${E[2]}</p></div></td></tr>`,state:'empty'}}
+  if(s==='error')return {html:`<tr><td colspan="${colspan}" style="white-space:normal"><div class="empty err"><div class="art">${ic('alert','lg')}</div><h3>Couldn't load this list</h3><p>The server didn't respond. Nothing was changed. Try again, and if it keeps failing, contact your platform team.</p><button class="btn btn-secondary btn-sm" data-act="retry">${ic('refresh','sm')}Try again</button></div></td></tr>`,state:'error'}
+  return null;
+}
+function metric(k,icon,val,hint){
+  if(S.sim==='loading')return `<div class="card metric"><div class="k">${ic(icon,'sm')}${k}</div><div class="skel" style="height:22px;width:50%"></div><div class="skel" style="width:70%"></div></div>`;
+  return `<div class="card metric"><div class="k">${ic(icon,'sm')}${k}</div><div class="v ${val==null?'na':''} num">${val==null?'—':val}</div><div class="hint">${hint}</div></div>`;
+}
+function pager(n,more,key){return `<div class="pager"><span>${n} shown · cursor pagination${more?' · more available':' · end of results'}</span><div class="btns"><button class="btn btn-secondary btn-sm" data-act="pg-prev" data-k="${key||''}" ${key&&S.audit[key].page>0?'':'disabled'}>${ic('chevl','sm')}Newer</button><button class="btn btn-secondary btn-sm" data-act="pg-next" data-k="${key||''}" ${more?'':'disabled'}>Older${ic('chevr','sm')}</button></div></div>`}
+function minLeft(sec){return sec<60?'under 1 min':Math.ceil(sec/60)+' min'}
+
+/* ---------------- Auth layout & screens ---------------- */
+function authLayout(inner){
+  return `<div class="auth"><section class="auth-art" aria-hidden="true">
+    <div class="row" style="gap:10px"><span class="logo">${ic('logo')}</span><span class="wordmark" style="color:#fff">StackNerve</span></div>
+    <h2>Database operations, governed.</h2>
+    <p>One workspace for every organization, project and environment, with access you can explain and audit.</p>
+    <ul><li><span>${ic('phone','sm')}</span>Two-step verification for every sign-in</li><li><span>${ic('clock','sm')}</span>Sessions end after 120 minutes, or 30 idle</li><li><span>${ic('history','sm')}</span>Every administrative action is audited</li></ul>
+    <div class="foot">Prototype · illustrative content</div></section>
+    <main class="auth-main"><div class="auth-card">${inner}</div></main></div>`;
+}
+const brandRow=`<div class="row" style="gap:10px;margin-bottom:14px"><span class="logo">${ic('logo')}</span><span class="wordmark">StackNerve</span></div>`;
+function stepper(i){const st=['Authenticator','Verify code','Password','Recovery codes'];return `<div class="stepper" aria-label="Step ${i+1} of 4">${st.map((s,k)=>`<div class="st ${k<i?'done':k===i?'cur':''}"><div class="bar"></div><span>${k+1}. ${s}</span></div>`).join('')}</div>`}
+function otpBoxes(id){return `<div class="otp ${S.sim==='error'?'bad':''}" id="${id}" role="group" aria-label="6-digit code">${[0,1,2,3,4,5].map(i=>`${i===3?'<span class="gap"></span>':''}<input inputmode="numeric" autocomplete="${i===0?'one-time-code':'off'}" maxlength="1" aria-label="Digit ${i+1}" data-otp="${i}">`).join('')}</div>`}
+const AUTH={
+  login(){const load=S.sim==='loading';return `<div class="head">${brandRow}<h1>Sign in</h1><p>Use the username and password your organization admin gave you.</p></div>
+    ${S.sim==='error'?`<div class="alert a-err" role="alert">${ic('xc')}<div><b>Username or password is incorrect</b><p>For security, we don't say which one. Repeated failures are rate-limited.</p></div></div>`:''}
+    <form class="stack" data-form="login" novalidate>
+      <div class="field"><label for="lu">Username</label><input class="input input-lg" id="lu" name="u" autocomplete="username" spellcheck="false" placeholder="e.g. sample.admin"><span class="err-msg" id="lu-e" hidden>${ic('xc','sm')}Enter your username.</span></div>
+      <div class="field"><label for="lp">Password</label><div class="input-wrap"><input class="input input-lg" style="padding-left:10px;padding-right:44px" id="lp" name="p" type="password" autocomplete="current-password"><button type="button" class="btn btn-ghost btn-icon btn-sm suffix" data-act="toggle-pw" data-for="lp" aria-label="Show password">${ic('eye','sm')}</button></div><span class="err-msg" id="lp-e" hidden>${ic('xc','sm')}Enter your password.</span></div>
+      <button class="btn btn-primary btn-lg btn-block" ${load?'disabled':''}>${load?'<span class="spin"></span>Signing in…':'Continue'}</button>
+    </form>
+    <div class="alert a-proto"><div class="stack" style="gap:8px;width:100%"><b>Prototype path after Continue</b>
+      <div class="row"><span class="seg" role="group" aria-label="Login path">${[['returning','Returning user'],['first','First-time user'],['suspended','Suspended'],['ipdenied','Blocked IP']].map(([k,l])=>`<button type="button" data-act="login-path" data-v="${k}" aria-pressed="${S.loginPath===k}">${l}</button>`).join('')}</span></div>
+      ${S.loginPath==='returning'?`<label class="row" style="color:var(--text-2)">Sign in as <select class="select" style="width:auto;height:28px" data-in="loginAs">${[['oa','Organization Admin'],['sa','Platform Super Admin'],['dev','Developer']].map(([k,l])=>`<option value="${k}" ${S.loginAs===k?'selected':''}>${l}</option>`).join('')}</select></label>`:''}
+      <span class="hint">Any username/password continues. Nothing is sent anywhere.</span></div></div>
+    <p class="hint">Forgot your password? Ask an Organization Admin in your organization for help. There is no self-service reset in this phase.</p>`},
+  totp(){const rec=S.useRecovery;return `<div class="head">${brandRow}<div class="auth-icon">${ic(rec?'key':'phone','lg')}</div><h1>${rec?'Use a recovery code':'Two-step verification'}</h1><p>${rec?'Enter one of the recovery codes you saved during setup. Each code works once.':'Enter the 6-digit code from Google Authenticator (or a compatible app).'}</p></div>
+    ${S.sim==='error'?`<div class="alert a-err" role="alert">${ic('xc')}<div><b>That code didn't work</b><p>Codes change every 30 seconds. Enter the current code. Your sign-in expires if you wait too long.</p></div></div>`:''}
+    <form class="stack" data-form="totp" novalidate>
+      ${rec?`<div class="field"><label for="rc">Recovery code</label><input class="input input-lg mono" id="rc" autocomplete="off" placeholder="xxxx-xxxx" data-in="rc"></div>`:otpBoxes('otp1')}
+      <button class="btn btn-primary btn-lg btn-block" id="totpGo" disabled>Verify and sign in</button>
+    </form>
+    <div class="row" style="justify-content:space-between"><button class="btn btn-ghost btn-sm" data-act="go" data-r="login">${ic('chevl','sm')}Back</button><button class="btn btn-ghost btn-sm" data-act="toggle-recovery">${rec?'Use authenticator code':'Use a recovery code instead'}</button></div>
+    <p class="hint">Your 120-minute session starts after this step.</p>`},
+  'onb-qr'(){return `<div class="head">${brandRow}${stepper(0)}<div class="alert a-ok" style="margin-top:14px">${ic('checkc')}<div><b>Temporary password accepted for ${esc(S.onbUser)}</b><p>Finish these 4 steps to activate your account.</p></div></div><h1 style="margin-top:14px">Set up your authenticator</h1><p>Open Google Authenticator, tap <b>+</b>, then <b>Scan a QR code</b>.</p></div>
+    <div class="qr-wrap"><div class="qr">${qrSVG()}<span class="lab">Illustrative · not scannable</span></div><div class="stack" style="gap:8px;min-width:0"><span class="lbl">Can't scan? Enter this key</span><span class="secret-key">EXAM PLEO NLYN OTAR EALK EY00</span><span class="hint">Account: StackNerve (${esc(S.onbUser)})<br>Type: time-based, 6 digits</span></div></div>
+    <div class="alert a-info">${ic('info')}<div><p style="color:inherit">This setup key is shown only during enrollment. Admins can't see it.</p></div></div>
+    <button class="btn btn-primary btn-lg btn-block" data-act="go" data-r="onb-verify">I've added it · Continue</button>
+    <button class="btn btn-ghost btn-sm" data-act="go" data-r="login">${ic('chevl','sm')}Cancel and sign out</button>`},
+  'onb-verify'(){return `<div class="head">${brandRow}${stepper(1)}<h1 style="margin-top:14px">Confirm your authenticator</h1><p>Enter the 6-digit code shown for StackNerve in your app.</p></div>
+    ${S.sim==='error'?`<div class="alert a-err" role="alert">${ic('xc')}<div><b>Code didn't match</b><p>Check the clock on your phone is set automatically, then enter the current code.</p></div></div>`:''}
+    <form class="stack" data-form="onb-verify" novalidate>${otpBoxes('otp2')}<button class="btn btn-primary btn-lg btn-block" id="totpGo" disabled>Verify code</button></form>
+    <button class="btn btn-ghost btn-sm" data-act="go" data-r="onb-qr">${ic('chevl','sm')}Show QR code again</button>`},
+  'onb-password'(){return `<div class="head">${brandRow}${stepper(2)}<h1 style="margin-top:14px">Choose your permanent password</h1><p>Your temporary password stops working after this step. Admins can never see or retrieve this password.</p></div>
+    <form class="stack" data-form="onb-password" novalidate>
+      <div class="field"><label for="np">New password<span class="req">*</span></label><div class="input-wrap"><input class="input input-lg" style="padding-left:10px;padding-right:44px" id="np" type="password" autocomplete="new-password" data-in="pw"><button type="button" class="btn btn-ghost btn-icon btn-sm suffix" data-act="toggle-pw" data-for="np" aria-label="Show password">${ic('eye','sm')}</button></div></div>
+      <div class="field"><label for="cp">Confirm password<span class="req">*</span></label><input class="input input-lg" id="cp" type="password" autocomplete="new-password" data-in="pw"></div>
+      <ul class="rules" id="pwRules" aria-live="polite"></ul>
+      <button class="btn btn-primary btn-lg btn-block" id="pwGo" disabled>Set password</button>
+    </form>
+    <p class="hint">Rules shown are a proposal. The final policy comes from the backend, which validates it again.</p>`},
+  'onb-recovery'(){const codes=Array.from({length:10},(_,i)=>'EXMP-'+String(i+1).padStart(4,'0'));return `<div class="head">${brandRow}${stepper(3)}<h1 style="margin-top:14px">Save your recovery codes</h1><p>If you lose your phone, each code lets you sign in once. They are shown only now.</p></div>
+    <div class="codes" aria-label="Recovery codes (example values)">${codes.map(c=>`<span>${c}</span>`).join('')}</div>
+    <div class="row"><button class="btn btn-secondary btn-sm" data-act="copy" data-v="${codes.join('\n')}">${ic('copy','sm')}Copy all</button><span class="badge b-proto">Example values</span></div>
+    <label class="check-row"><input type="checkbox" class="check" data-in="ack" data-target="recGo"><span>I've stored these codes somewhere safe, outside StackNerve.</span></label>
+    <button class="btn btn-primary btn-lg btn-block" id="recGo" disabled data-act="go" data-r="onb-done">Finish setup</button>
+    <p class="hint">Recovery policy (count, regeneration, admin reset) is awaiting product decision D-05.</p>`},
+  'onb-done'(){return `<div class="head">${brandRow}<div class="auth-icon ok">${ic('checkc','lg')}</div><h1>Your account is active</h1><p>Welcome to Example Organization, ${esc(S.onbUser)}.</p></div>
+    <div class="conseq"><div>${ic('check','sm n')}Authenticator enrolled</div><div>${ic('check','sm n')}Permanent password set; temporary password retired</div><div>${ic('check','sm n')}Recovery codes saved</div><div>${ic('clock','sm p')}Your session lasts up to 120 minutes from now</div></div>
+    <button class="btn btn-primary btn-lg btn-block" data-act="signin" data-v="dev">Continue to StackNerve</button>`},
+  expired(){const m={absolute:['Your session reached its 120-minute limit','For security, sessions can\'t be extended past 120 minutes from sign-in.'],idle:['You were signed out after 30 minutes of inactivity','Sessions close when nothing happens for 30 minutes.'],revoked:['This session was signed out','It was ended from another of your sessions, or by an admin.']}[S.expReason];return `<div class="head">${brandRow}<div class="auth-icon warn">${ic('clock','lg')}</div><h1>${m[0]}</h1><p>${m[1]}</p></div>
+    <div class="alert a-neutral">${ic('info')}<div><p>Changes you hadn't saved on the previous page were not kept. Sign in again with your password and authenticator code.</p></div></div>
+    <button class="btn btn-primary btn-lg btn-block" data-act="go" data-r="login">Sign in again</button>
+    <div class="alert a-proto"><div class="row"><b>Reason</b>${['absolute','idle','revoked'].map(k=>`<button class="btn btn-ghost btn-sm" data-act="exp-reason" data-v="${k}">${k}</button>`).join('')}</div></div>`},
+  suspended(){return `<div class="head">${brandRow}<div class="auth-icon err">${ic('pause','lg')}</div><h1>Your account is suspended</h1><p>You can't sign in while your account is suspended. Your data and history are kept.</p></div>
+    <div class="alert a-neutral">${ic('users')}<div><b>What to do</b><p>Contact an Organization Admin in your organization. StackNerve support can't reinstate organization accounts.</p></div></div>
+    <button class="btn btn-secondary btn-lg btn-block" data-act="go" data-r="login">Back to sign in</button>`},
+  denied(){return `<div class="head">${brandRow}<div class="auth-icon err">${ic('globe','lg')}</div><h1>Access denied from this network</h1><p>Your account only allows sign-in from approved IP addresses. This attempt was recorded.</p></div>
+    <div class="kv inset" style="padding:4px 12px"><dt>Your IP (example)</dt><dd class="mono">192.0.2.99</dd><dt>Reference</dt><dd class="mono">req_ex_000412</dd></div>
+    <div class="alert a-neutral">${ic('info')}<div><p>Connect from an approved network, or ask an Organization Admin to update your IP allowlist. Share the reference above with them.</p></div></div>
+    <button class="btn btn-secondary btn-lg btn-block" data-act="go" data-r="login">Back to sign in</button>`}
+};
+function qrSVG(){let s=11,d='';const rnd=()=>(s=(s*1103515245+12345)%2147483648)/2147483648;const inF=(x,y)=>(x<8&&y<8)||(x>16&&y<8)||(x<8&&y>16);
+  for(let y=0;y<25;y++)for(let x=0;x<25;x++){if(!inF(x,y)&&rnd()<.47)d+=`M${x} ${y}h1v1h-1z`}
+  const f=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#0D1321"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#0D1321"/>`;
+  return `<svg viewBox="0 0 25 25" width="100%" height="100%" shape-rendering="crispEdges" role="img" aria-label="Illustrative QR code, not scannable"><path d="${d}" fill="#0D1321"/>${f(0,0)}${f(18,0)}${f(0,18)}</svg>`}
+
+/* ---------------- Shell ---------------- */
+function shell(content){
+  const p=S.persona,me=ME[p],r=R[S.route];
+  const scope=p==='sa'?`<div class="scope platform"><span class="av" style="background:linear-gradient(140deg,#2F55E4,#6A35D9)">${ic('shield','sm')}</span><div style="min-width:0"><div class="t">StackNerve Platform</div><div class="s">Platform Super Admin</div></div></div>`
+    :`<div class="scope"><span class="av" style="background:#0E7C86">EO</span><div style="min-width:0"><div class="t">${ORG.name}</div><div class="s">${p==='oa'?'Organization Admin':'Developer'}</div></div></div>`;
+  const nav=NAV[p].map(([k,l,i])=>`<button class="nl" data-act="go" data-r="${k}" ${r.nav===k?'aria-current="page"':''}>${ic(i)}${l}</button>`).join('');
+  const crumbs=(r.c||[r.t]).map((c,i,a)=>{let label=c;if(c==='*org')label=(ORGS.find(o=>o.id===S.orgId)||{}).name;if(c==='*member')label=S.memberU;
+    const last=i===a.length-1;const target=i===0?HOME[p]:(c==='Organizations'?'sa-orgs':c==='Members'?'oa-members':null);
+    return (i?'<span class="sl">/</span>':'')+(last?`<span class="cur" aria-current="page">${esc(label)}</span>`:target?`<button data-act="go" data-r="${target}">${esc(label)}</button>`:`<span>${esc(label)}</span>`)}).join('');
+  const strip=p==='sa'?`<div class="scope-strip platform">${ic('shield','sm')}<span><b style="color:var(--text)">Platform scope.</b> You see organization and audit metadata only. No customer data, credentials, SQL or impersonation.</span></div>`
+    :p==='oa'?`<div class="scope-strip">${ic('org','sm')}<span><b style="color:var(--text)">${ORG.name}</b> · You manage this organization only.</span></div>`:'';
+  return `<div class="shell"><aside class="side" id="side" aria-label="Primary navigation">
+    <div class="brand"><span class="logo">${ic('logo')}</span><span class="wordmark">StackNerve</span><button class="btn btn-ghost btn-icon btn-sm only-m" style="margin-left:auto" data-act="side-close" aria-label="Close navigation">${ic('x','sm')}</button></div>
+    ${scope}<nav class="navg" aria-label="${p==='sa'?'Platform':'Organization'}">${nav}</nav>
+    <div class="side-foot">
+      <div class="sess" id="sessBox" title="Sessions last at most 120 minutes after sign-in, and end after 30 minutes idle">${ic('clock','sm')}<div style="flex:1"><b class="num" data-sess>— min</b> left in session<div class="meter"><i data-sess-meter style="width:85%"></i></div></div></div>
+      <button class="user" data-act="user-menu" aria-haspopup="menu"><span class="uav">${me.ini}</span><div style="min-width:0;flex:1"><div style="font-weight:600;font-size:13px">${me.n}</div><div class="muted mono" style="font-size:11px">${me.u}</div></div>${ic('more','sm')}</button>
+    </div></aside>
+    <div class="main"><header class="top"><button class="btn btn-ghost btn-icon btn-sm only-m" data-act="side-open" aria-label="Open navigation">${ic('menu')}</button><nav class="crumbs" aria-label="Breadcrumb">${crumbs}</nav>
+      <div class="right">${p==='sa'?'<span class="badge b-plat">Platform Super Admin</span>':p==='oa'?badgeRole('Organization Admin'):badgeRole('Developer')}</div></header>
+      ${strip}<div id="sessBanner"></div>
+      <main class="content">${content}</main></div></div>`;
+}
+function denied403(r){
+  const need={sa:'Platform Super Admins',oa:'Organization Admins',dev:'Developers'}[r.a];
+  return `<div class="empty err" style="padding:80px 20px"><div class="art">${ic('lock','lg')}</div><h1 style="font-size:20px">You don't have access to this page</h1><p><b>${esc(r.t)}</b> is available to ${need}. You're signed in as a ${S.persona==='sa'?'Platform Super Admin':S.persona==='oa'?'Organization Admin':'Developer'}. The server also blocks this request; this page just explains it.</p><div class="row" style="justify-content:center"><button class="btn btn-primary btn-sm" data-act="go" data-r="${HOME[S.persona]}">Go to overview</button></div><span class="hint mono">Reference req_ex_000233 · logged as Access denied</span></div>`;
+}
+function updateSession(){
+  const t=$('[data-sess]');if(!t)return;
+  t.textContent=minLeft(S.sessLeft);
+  $('[data-sess-meter]').style.width=(S.sessLeft/SESSION_MAX*100)+'%';
+  $('#sessBox').classList.toggle('low',S.sessLeft<=300);
+  const b=$('#sessBanner');
+  if(b){const show=S.sessLeft<=300;const cur=b.dataset.on==='1';
+    if(show&&!cur){b.dataset.on='1';b.innerHTML=`<div class="banner a-warn" role="alert" style="border-color:var(--warn-border)">${ic('clock')}<span><b>${'<span data-sess2>'+minLeft(S.sessLeft)+'</span>'} left in your session.</b> Sessions end 120 minutes after sign-in and can't be extended. Save your work.</span><button class="btn btn-secondary btn-sm" data-act="reauth">Sign in again now</button></div>`}
+    else if(show){const s2=$('[data-sess2]');if(s2)s2.textContent=minLeft(S.sessLeft)}
+    else if(!show&&cur){b.dataset.on='';b.innerHTML=''}}
+}
+setInterval(()=>{if(S.persona==='signedout')return;S.sessLeft=Math.max(0,S.sessLeft-1);updateSession();if(S.sessLeft===0)expire('absolute')},1000);
+
+/* ---------------- Platform Super Admin ---------------- */
+const PAGES={};
+PAGES['sa-overview']=()=>`${pageH('Platform overview','Organizations on StackNerve and platform-level security activity.',`<button class="btn btn-primary" data-act="go" data-r="sa-org-new">${ic('plus','sm')}Create organization</button>`)}
+  <div class="g g4">${metric('Organizations','org',null,'Awaiting backend data')}${metric('Users','users',null,'Awaiting backend data')}${metric('Pending activations','clock',null,'Awaiting backend data')}${metric('Failed sign-ins (24h)','alert',null,'Awaiting backend data')}</div>
+  <div class="alert a-neutral">${ic('info')}<div><p>Platform figures appear only when the backend provides them. The prototype never shows invented counts.</p></div></div>
+  <div class="g g2">
+    <div class="card"><div class="card-h"><h2 style="font-size:15px">Recent organizations</h2><span class="badge b-proto">Illustrative</span><button class="btn btn-ghost btn-sm" style="margin-left:auto" data-act="go" data-r="sa-orgs">View all${ic('chevr','sm')}</button></div>
+      <div class="tw"><table class="t"><tbody>${ORGS.slice(-3).reverse().map(o=>`<tr class="click" tabindex="0" data-act="open-org" data-v="${o.id}"><td><b>${o.name}</b><div class="mono muted" style="font-size:11.5px">${o.id}</div></td><td>${badgeState(o.status)}</td><td class="muted">${o.created}</td></tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><div class="card-h"><h2 style="font-size:15px">Your boundaries</h2><span class="badge b-plat">Platform</span></div><div class="card-b"><div class="conseq" style="background:none;border:0;padding:0">
+      <div>${ic('check','sm n')}Create organizations and their first Organization Admin</div><div>${ic('check','sm n')}View organizations and members (read-only)</div><div>${ic('check','sm n')}View audit metadata across organizations</div>
+      <div>${ic('x','sm y')}Manage, promote, suspend or reset organization users</div><div>${ic('x','sm y')}Grant database permissions or see credentials</div><div>${ic('x','sm y')}See customer records, SQL, parameters or results</div><div>${ic('x','sm y')}Impersonate customer users</div></div></div></div>
+  </div>`;
+PAGES['sa-orgs']=()=>`${pageH('Organizations','Every organization on the platform. Member management belongs to each Organization Admin.',`<button class="btn btn-primary" data-act="go" data-r="sa-org-new">${ic('plus','sm')}Create organization</button>`)}
+  <div class="card"><div class="toolbar"><div class="input-wrap">${ic('search','sm')}<input class="input" placeholder="Search name or identifier" aria-label="Search organizations" data-in="orgQ" value="${esc(S.orgQ)}"></div>
+    <span class="seg" role="group" aria-label="Status filter">${['All','Active','Pending activation','Suspended'].map(s=>`<button type="button" data-act="org-status" data-v="${s}" aria-pressed="${S.orgStatus===s}">${s}</button>`).join('')}</span><span class="badge b-proto" style="margin-left:auto">Illustrative data</span></div>
+    <div class="tw"><table class="t"><thead><tr><th>Organization</th><th>Identifier</th><th>Initial Organization Admin</th><th>Created</th><th>Status</th><th class="r"><span class="sr">Actions</span></th></tr></thead><tbody id="orgRows">${orgRows()}</tbody></table></div>
+    ${pager(orgFiltered().length,false)}</div>`;
+const orgFiltered=()=>ORGS.filter(o=>(S.orgStatus==='All'||o.status===S.orgStatus)&&(!S.orgQ||(o.name+o.id).toLowerCase().includes(S.orgQ.toLowerCase())));
+function orgRows(){const s=simBlock('orgs',6);if(s)return s.html;const l=orgFiltered();if(!l.length)return `<tr><td colspan="6"><div class="empty"><div class="art">${ic('search','lg')}</div><h3>No organizations match</h3><p>Clear the search or status filter.</p></div></td></tr>`;
+  return l.map(o=>`<tr class="click" tabindex="0" data-act="open-org" data-v="${o.id}"><td><b>${o.name}</b></td><td class="mono">${o.id}</td><td class="mono">${o.admin}</td><td class="muted">${o.created}</td><td>${badgeState(o.status)}</td><td class="r"><span class="btn btn-ghost btn-sm">View${ic('chevr','sm')}</span></td></tr>`).join('')}
+PAGES['sa-org-new']=()=>{
+  if(S.created)return createdResult();
+  return `${pageH('Create organization','Provision a new organization and its first Organization Admin. You can\'t manage its members afterwards.')}
+  <form class="card" style="max-width:760px" data-form="org-new" novalidate>
+    <div class="card-b stack">
+      <div class="eyebrow">Organization</div>
+      <div class="g g2"><div class="field"><label for="on">Organization name<span class="req">*</span></label><input class="input" id="on" data-in="orgname" data-dirty placeholder="e.g. Example Health Council"><span class="err-msg" hidden data-e="on">${ic('xc','sm')}Enter the organization name.</span></div>
+        <div class="field"><label for="oi">Organization identifier<span class="req">*</span></label><input class="input mono" id="oi" data-in="orgid" data-dirty placeholder="example-health"><span class="hint" data-h="oi">Lowercase letters, numbers and hyphens, 3–40 characters. Permanent.</span></div></div>
+      <hr style="border:0;border-top:1px solid var(--border);width:100%;margin:4px 0">
+      <div class="eyebrow">Initial Organization Admin</div>
+      <div class="g g2"><div class="field"><label for="au">Username<span class="req">*</span></label><input class="input mono" id="au" data-in="uname" data-dirty autocomplete="off" placeholder="e.g. eh.admin"><span class="hint" data-h="au">Used to sign in. Lowercase letters, numbers, dots, hyphens.</span></div>
+        <div class="field"><label for="ad">Display name<span class="req">*</span></label><input class="input" id="ad" data-dirty placeholder="e.g. Sample Admin"><span class="err-msg" hidden data-e="ad">${ic('xc','sm')}Enter a display name.</span></div></div>
+      <div class="alert a-info">${ic('info')}<div><b>How the admin gets access</b><p>StackNerve generates a one-time temporary password and shows it to you once. Share it through a secure channel. There's no email in this phase.</p></div></div>
+      <div class="alert a-neutral">${ic('file')}<div><p>Any additional fields defined by the backend contract will appear here.</p></div></div>
+    </div>
+    <div class="dlg-f" style="border-radius:0 0 12px 12px"><button type="button" class="btn btn-ghost" data-act="go" data-r="sa-orgs">Cancel</button><button class="btn btn-primary">Review and create</button></div>
+  </form>`};
+function credPanel(user){return `<div class="cred"><div class="cred-h">${ic('key')}One-time temporary password for ${esc(user)}</div><div class="cred-b">
+  <div class="cred-val"><span class="mono" id="credVal" data-hidden="1">••••••••••••••••</span><button class="btn btn-ghost btn-sm" data-act="cred-reveal">${ic('eye','sm')}Reveal</button><button class="btn btn-secondary btn-sm" data-act="copy" data-v="EXAMPLE-ONLY-NOT-REAL">${ic('copy','sm')}Copy</button></div>
+  <div class="conseq"><div>${ic('alert','sm y')}This is the only time it's shown. It can't be retrieved later. If it's lost, a new one must be issued.</div><div>${ic('lock','sm p')}Share it through a secure channel. Never by plain email or chat.</div><div>${ic('check','sm n')}It works once. The user sets up two-step verification and their own password at first sign-in.</div></div>
+  <span class="hint">Placeholder shown: <span class="mono">EXAMPLE-ONLY-NOT-REAL</span>. The real value would come from the backend, never generated in the browser, and is cleared when you leave this page.</span></div></div>`}
+function createdResult(){const c=S.created;return `${proto('This shows the state after the backend returns a created organization. No request was sent and nothing was saved.')}
+  <div class="page-h"><div><div class="row" style="gap:10px"><span class="auth-icon ok" style="margin:0;width:36px;height:36px">${ic('checkc')}</span><h1>Organization created</h1></div><p><b>${esc(c.name)}</b> (<span class="mono">${esc(c.id)}</span>) with Organization Admin <span class="mono">${esc(c.u)}</span> in <b>Pending activation</b>.</p></div></div>
+  <div style="max-width:760px" class="stack">${credPanel(c.u)}
+  <label class="check-row"><input type="checkbox" class="check" data-in="ack" data-target="credDone"><span>I've shared the temporary password securely with ${esc(c.u)}.</span></label>
+  <div class="row"><button class="btn btn-primary" id="credDone" disabled data-act="cred-done" data-r="sa-orgs">Done</button><span class="hint">Leaving this page clears the password from the screen.</span></div></div>`}
+PAGES['sa-org']=()=>{const o=ORGS.find(x=>x.id===S.orgId)||ORGS[0];const mem=orgMembers(o);
+  return `<div class="page-h"><div class="row" style="gap:12px"><span class="scope" style="padding:0;border:0;box-shadow:none;background:none"><span class="av" style="background:#0E7C86;width:40px;height:40px;font-size:13px">${initials(o.name)}</span></span><div><h1>${o.name}</h1><p class="row" style="gap:8px;margin-top:2px"><span class="mono">${o.id}</span>${badgeState(o.status)}<span class="muted">Created ${o.created}</span></p></div></div><span class="badge b-neutral">${ic('eye','xs')}Read-only</span></div>
+  <div class="alert a-neutral">${ic('lock')}<div><b>Read-only view</b><p>Platform Super Admins can see members but can't edit, promote, suspend, revoke or reset passwords. The organization's own admins manage members.</p></div></div>
+  <div class="card"><div class="tabs" role="tablist" style="padding:0 16px">${[['members','Members'],['profile','Profile'],['audit','Audit']].map(([k,l])=>`<button role="tab" data-act="org-tab" data-v="${k}" aria-selected="${S.orgTab===k}">${l}${k==='members'?` <span class="count">${mem.length}</span>`:''}</button>`).join('')}</div>
+  ${S.orgTab==='members'?`<div class="tw"><table class="t"><thead><tr><th>Member</th><th>Username</th><th>Role</th><th>Activation</th><th>Membership</th></tr></thead><tbody>${simBlock('members',5)?.html||mem.map(m=>`<tr><td><div class="who"><span class="uav">${initials(m.n)}</span><b>${esc(m.n)}</b></div></td><td class="mono">${m.u}</td><td>${badgeRole(m.role)}</td><td>${m.act==='Activated'?'<span class="badge b-ok">'+ic('check','xs')+'Activated</span>':'<span class="badge b-info">Not yet activated</span>'}</td><td>${badgeState(m.status==='Active'?'Active':m.status)}</td></tr>`).join('')}</tbody></table></div>`
+  :S.orgTab==='profile'?`<div class="card-b"><dl class="kv"><dt>Name</dt><dd>${o.name}</dd><dt>Identifier</dt><dd class="mono">${o.id}</dd><dt>Status</dt><dd>${badgeState(o.status)}</dd><dt>Created</dt><dd>${o.created}</dd><dt>Initial Organization Admin</dt><dd class="mono">${o.admin}</dd></dl></div>`
+  :`<div class="card-b stack"><p class="sec">Security and administration events for this organization, metadata only.</p><div><button class="btn btn-secondary" data-act="audit-org" data-v="${o.id}">${ic('history','sm')}Open Platform Audit filtered to ${o.name}</button></div></div>`}</div>`};
+PAGES['sa-audit']=()=>auditPage('platform');
+PAGES['oa-audit']=()=>auditPage('org');
+PAGES['oa-settings']=()=>`${pageH('Settings','Organization profile and the security policy that applies to it.')}
+  <div class="card"><div class="card-h"><h2 style="font-size:15px">Organization profile</h2><span class="badge b-neutral">${ic('lock','xs')}Read-only</span></div><div class="card-b"><dl class="kv"><dt>Name</dt><dd>${ORG.name}</dd><dt>Identifier</dt><dd class="mono">${ORG.id}</dd><dt>Status</dt><dd>${badgeState(ORG.status)}</dd><dt>Created</dt><dd>${ORG.created}</dd></dl><p class="hint" style="margin-top:10px">Editing the organization profile is pending the backend contract.</p></div></div>
+  ${policyCard('Security policy','Set by the platform. Organization Admins can\'t change it.')}`;
+PAGES['sa-settings']=()=>`${pageH('Platform settings','Platform-wide configuration.')}
+  <div class="card"><div class="empty"><div class="art">${ic('settings','lg')}</div><h3>No configurable settings yet</h3><p>Platform settings appear here once the backend contract defines them.</p></div></div>
+  ${policyCard('Security policy','Fixed for every organization in this phase.')}`;
+function policyCard(t,sub){return `<div class="card"><div class="card-h"><h2 style="font-size:15px">${t}</h2><span class="muted" style="font-size:12px">${sub}</span></div><div class="card-b"><div class="g g4">
+  ${[['clock','Session lifetime','120 min','From sign-in, never extended'],['pause','Idle timeout','30 min','Without activity'],['monitor','Concurrent sessions','3 per user',''],['phone','Two-step verification','Required','Google Authenticator compatible']].map(([i,k,v,h])=>`<div class="inset" style="padding:12px"><div class="muted row" style="font-size:12px;gap:6px">${ic(i,'sm')}${k}</div><div style="font-weight:650;font-size:16px;margin-top:2px">${v}</div><div class="hint">${h}</div></div>`).join('')}</div></div></div>`}
+
+/* ---------------- Organization Admin ---------------- */
+const activeAdmins=()=>MEMBERS.filter(m=>m.role==='Organization Admin'&&m.status==='Active'&&m.act==='Activated');
+PAGES['oa-overview']=()=>{const c=s=>MEMBERS.filter(m=>stateOf(m)===s).length;const pend=MEMBERS.filter(m=>stateOf(m)==='Pending activation');
+  return `${pageH('Example Organization','Members, access and security activity for your organization.',`<button class="btn btn-primary" data-act="go" data-r="oa-member-new">${ic('user-plus','sm')}Add member</button>`)}
+  <div class="g g4">${metric('Active members','users',c('Active'),'From illustrative sample')}${metric('Active Organization Admins','shield',activeAdmins().length,'From illustrative sample')}${metric('Pending activation','clock',c('Pending activation'),'Waiting for first sign-in')}${metric('Suspended','pause',c('Suspended'),'Can\'t sign in')}</div>
+  ${activeAdmins().length<2?`<div class="alert a-warn">${ic('alert')}<div><b>Only one active Organization Admin</b><p>If that account is lost, nobody can manage this organization. Activate or add a second admin.</p></div><button class="btn btn-secondary btn-sm" style="margin-left:auto;flex:none" data-act="go" data-r="oa-members">Review admins</button></div>`:''}
+  <div class="g g2">
+    <div class="card"><div class="card-h"><h2 style="font-size:15px">Waiting for activation</h2><span class="count">${pend.length}</span></div><div class="tw"><table class="t"><tbody>${pend.map(m=>`<tr class="click" tabindex="0" data-act="open-member" data-v="${m.u}"><td><div class="who"><span class="uav">${initials(m.n)}</span><div><b>${m.n}</b><small>${m.u}</small></div></div></td><td>${badgeRole(m.role)}</td><td class="muted" style="font-size:12px">Created ${m.created}</td></tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><div class="card-h"><h2 style="font-size:15px">Recent security events</h2><button class="btn btn-ghost btn-sm" style="margin-left:auto" data-act="go" data-r="oa-audit">Open audit${ic('chevr','sm')}</button></div><div class="tw"><table class="t"><tbody>${AUDIT.filter(e=>e.org==='example-org'&&e.cat==='sec').slice(0,5).map(e=>`<tr class="click" tabindex="0" data-act="open-event" data-v="${e.id}" data-scope="org"><td>${evtCell(e)}</td><td class="mono muted" style="font-size:12px">${e.ts.slice(5,16)}</td></tr>`).join('')}</tbody></table></div></div>
+  </div>
+  ${policyCard('Session policy','Set by the platform.')}`};
+PAGES['oa-members']=()=>`${pageH('Members','People in Example Organization. Only Organization Admins see this page.',`<button class="btn btn-primary" data-act="go" data-r="oa-member-new">${ic('user-plus','sm')}Add member</button>`)}
+  <div class="card"><div class="toolbar"><div class="input-wrap">${ic('search','sm')}<input class="input" placeholder="Search name or username" aria-label="Search members" data-in="memQ" value="${esc(S.memQ)}"></div>
+    <select class="select" style="width:auto" aria-label="Role" data-in="memRole">${['All','Organization Admin','Developer'].map(v=>`<option ${S.memRole===v?'selected':''}>${v}</option>`).join('')}</select>
+    <select class="select" style="width:auto" aria-label="Status" data-in="memState">${['All','Active','Pending activation','Suspended','Revoked'].map(v=>`<option ${S.memState===v?'selected':''}>${v}</option>`).join('')}</select><span class="badge b-proto" style="margin-left:auto">Illustrative data</span></div>
+  <div class="tw"><table class="t"><thead><tr><th>Member</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Created</th><th class="r"><span class="sr">Actions</span></th></tr></thead><tbody id="memRows">${memRows()}</tbody></table></div>${pager(memFiltered().length,false)}</div>`;
+const memFiltered=()=>MEMBERS.filter(m=>(S.memRole==='All'||m.role===S.memRole)&&(S.memState==='All'||stateOf(m)===S.memState)&&(!S.memQ||(m.n+m.u).toLowerCase().includes(S.memQ.toLowerCase())));
+function memRows(){const s=simBlock('members',6);if(s)return s.html;const l=memFiltered();if(!l.length)return `<tr><td colspan="6"><div class="empty"><div class="art">${ic('search','lg')}</div><h3>No members match</h3><p>Clear the search or filters.</p></div></td></tr>`;
+  return l.map(m=>`<tr class="click" tabindex="0" data-act="open-member" data-v="${m.u}"><td><div class="who"><span class="uav">${initials(m.n)}</span><div><b>${m.n}${m.me?' <span class="badge b-neutral" style="height:18px;font-size:11px">You</span>':''}</b><small>${m.u}</small></div></div></td><td>${badgeRole(m.role)}</td><td>${badgeState(stateOf(m))}</td><td class="mono muted" style="font-size:12px">${m.last}</td><td class="muted">${m.created}</td><td class="r"><button class="btn btn-ghost btn-icon btn-sm" data-act="member-menu" data-v="${m.u}" aria-label="Actions for ${m.u}" aria-haspopup="menu">${ic('more','sm')}</button></td></tr>`).join('')}
+PAGES['oa-member-new']=()=>{
+  if(S.newMember)return `${proto('This shows the state after the backend returns a created member. No request was sent and nothing was saved.')}
+  <div class="page-h"><div><div class="row" style="gap:10px"><span class="auth-icon ok" style="margin:0;width:36px;height:36px">${ic('checkc')}</span><h1>Member created</h1></div><p><span class="mono">${esc(S.newMember.u)}</span> (${esc(S.newMember.role)}) is in <b>Pending activation</b> until their first sign-in.</p></div></div>
+  <div style="max-width:760px" class="stack">${credPanel(S.newMember.u)}<label class="check-row"><input type="checkbox" class="check" data-in="ack" data-target="credDone"><span>I've shared the temporary password securely.</span></label>
+  <div class="row"><button class="btn btn-primary" id="credDone" disabled data-act="cred-done" data-r="oa-members">Done</button><button class="btn btn-ghost" data-act="cred-done" data-r="oa-perms" data-u="${esc(S.newMember.u)}">Set permissions next</button></div></div>`;
+  return `${pageH('Add member','Create an account in Example Organization. You\'ll get a one-time temporary password to share.')}
+  <form class="card" style="max-width:820px" data-form="member-new" novalidate><div class="card-b stack">
+    <div class="eyebrow">Account</div>
+    <div class="g g2"><div class="field"><label for="mu">Username<span class="req">*</span></label><input class="input mono" id="mu" data-in="uname" data-dirty autocomplete="off" placeholder="e.g. sample.dev6"><span class="hint" data-h="mu">Used to sign in. Lowercase letters, numbers, dots, hyphens.</span></div>
+      <div class="field"><label for="md">Display name<span class="req">*</span></label><input class="input" id="md" data-dirty placeholder="e.g. Sample Developer Six"><span class="err-msg" hidden data-e="md">${ic('xc','sm')}Enter a display name.</span></div></div>
+    <div class="eyebrow" style="margin-top:6px">Initial role</div>
+    <div class="g g2" role="radiogroup" aria-label="Initial role">
+      <label class="choice"><input type="radio" name="role" value="Developer" checked data-in="role"><div><b>Developer</b><span>Uses only the modules and environments you grant. Can't manage users.</span></div></label>
+      <label class="choice"><input type="radio" name="role" value="Organization Admin" data-in="role"><div><b>Organization Admin</b><span>Full administration of this organization, including production write grants.</span></div></label>
+    </div>
+    <p class="hint">${ic('info','xs')} Platform Super Admin accounts can't be created from an organization.</p>
+    <div id="roleExtra">${roleExtra('Developer')}</div>
+  </div><div class="dlg-f" style="border-radius:0 0 12px 12px"><button type="button" class="btn btn-ghost" data-act="go" data-r="oa-members">Cancel</button><button class="btn btn-primary">Review and create</button></div></form>`};
+function roleExtra(role){
+  if(role==='Organization Admin')return `<div class="alert a-warn">${ic('shield')}<div><b>This person will be able to</b><p>Create and suspend members, promote admins, assign any permission bundle including production write access, manage IP allowlists and view the organization's audit history.</p></div></div>`;
+  return `<div class="eyebrow" style="margin-top:6px">Initial permissions (optional)</div><div class="inset" style="padding:12px" ><p class="hint" style="margin-bottom:8px">Applied to <b>example-project</b> for the environments you pick. Production access is granted separately in Roles &amp; Permissions.</p>
+    <div class="g g2">${BUNDLES.filter(b=>!b.prod).map(b=>`<label class="check-row"><input type="checkbox" class="check" data-dirty ${b.k==='schema'||b.k==='read'?'checked':''}><span><b style="font-weight:550">${b.n}</b><br><span class="hint">${b.d}</span></span></label>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><span class="lbl">Environments</span><label class="check-row"><input type="checkbox" class="check" checked data-dirty><span class="env env-DEV">DEV</span></label><label class="check-row"><input type="checkbox" class="check" data-dirty><span class="env env-UAT">UAT</span></label><span class="row muted" style="font-size:12px;gap:4px">${ic('lock','xs')}<span class="env env-PROD" style="opacity:.6">PROD</span> granted separately</span></div></div>`;
+}
+PAGES['oa-member']=()=>{const m=MEMBERS.find(x=>x.u===S.memberU)||MEMBERS[2];const st=stateOf(m);
+  return `<div class="page-h"><div class="row" style="gap:12px"><span class="uav" style="width:44px;height:44px;font-size:14px">${initials(m.n)}</span><div><h1>${m.n}${m.me?' <span class="badge b-neutral">You</span>':''}</h1><p class="row" style="gap:8px;margin-top:2px"><span class="mono">${m.u}</span>${badgeRole(m.role)}${badgeState(st)}</p></div></div>
+    <div class="row">${m.role==='Developer'&&m.status!=='Revoked'?`<button class="btn btn-secondary" data-act="goto-perms" data-v="${m.u}">${ic('key','sm')}Permissions</button><button class="btn btn-secondary" data-act="goto-ip" data-v="${m.u}">${ic('globe','sm')}IP access</button>`:''}${m.status!=='Revoked'?`<button class="btn btn-secondary btn-icon" data-act="member-menu" data-v="${m.u}" aria-label="More actions" aria-haspopup="menu">${ic('more','sm')}</button>`:''}</div></div>
+  ${st==='Suspended'?`<div class="alert a-warn">${ic('pause')}<div><b>Suspended</b><p>Can't sign in. Permissions and IP rules are kept but have no effect.</p></div></div>`:st==='Revoked'?`<div class="alert a-neutral">${ic('ban')}<div><b>Revoked</b><p>Access is permanently removed. The username stays in audit history.</p></div></div>`:st==='Pending activation'?`<div class="alert a-info">${ic('clock')}<div><b>Waiting for first sign-in</b><p>They need the temporary password you shared. Promotion becomes available after activation.</p></div></div>`:''}
+  <div class="card"><div class="tabs" role="tablist" style="padding:0 16px">${[['overview','Overview'],['sessions','Sessions'],['activity','Recent activity']].map(([k,l])=>`<button role="tab" data-act="member-tab" data-v="${k}" aria-selected="${S.memberTab===k}">${l}</button>`).join('')}</div>
+  ${S.memberTab==='overview'?`<div class="card-b"><dl class="kv"><dt>Username</dt><dd class="mono">${m.u}</dd><dt>Display name</dt><dd>${m.n}</dd><dt>Role</dt><dd>${m.role}</dd><dt>Status</dt><dd>${badgeState(st)}</dd><dt>Two-step verification</dt><dd>${m.act==='Activated'?'<span class="badge b-ok">'+ic('check','xs')+'Enrolled</span>':'<span class="badge b-neutral">Not enrolled yet</span>'}</dd><dt>Created</dt><dd>${m.created}</dd><dt>Last sign-in</dt><dd class="mono">${m.last}</dd><dt>Password</dt><dd class="muted">Set by the member. Admins can't view or retrieve it.</dd></dl></div>`
+  :S.memberTab==='sessions'?sessionsTable(m.act==='Activated'&&m.status==='Active'?2:0,false,m.u)
+  :`<div class="tw"><table class="t"><tbody>${AUDIT.filter(e=>e.user===m.u||e.target===m.u).slice(0,6).map(e=>`<tr class="click" tabindex="0" data-act="open-event" data-v="${e.id}" data-scope="org"><td>${evtCell(e)}</td><td>${outcome(e)}</td><td class="mono muted" style="font-size:12px">${e.ts}</td></tr>`).join('')||'<tr><td><div class="empty"><h3>No activity yet</h3></div></td></tr>'}</tbody></table></div>`}</div>`};
+function sessionsTable(n,self,u){
+  const s=simBlock('sessions',6);
+  const rows=[{d:'Windows · Edge',ic:'monitor',ip:'203.0.113.10',start:'Today 09:12',exp:'Today 11:12',act:'Just now',cur:self},{d:'macOS · Safari',ic:'monitor',ip:'198.51.100.40',start:'Today 08:47',exp:'Today 10:47',act:'12 min ago'},{d:'Android · Chrome',ic:'phone',ip:'192.0.2.15',start:'Today 07:55',exp:'Today 09:55',act:'48 min ago'}].slice(0,n);
+  return `<div class="card-h" style="border-top:0"><span class="sec" style="font-size:13px"><b style="color:var(--text)">${n} of 3</b> concurrent sessions in use${u?' for '+esc(u):''}</span>${n>1?`<button class="btn btn-secondary btn-sm" style="margin-left:auto" data-act="revoke-others" data-v="${self?'self':esc(u)}">${ic('logout','sm')}${self?'Sign out other sessions':'Sign out all sessions'}</button>`:''}</div>
+  <div class="tw"><table class="t"><thead><tr><th>Device</th><th>IP address</th><th>Signed in</th><th>Ends at (120 min)</th><th>Last activity</th><th class="r"><span class="sr">Actions</span></th></tr></thead><tbody>${s?s.html:rows.length?rows.map(r=>`<tr><td><div class="row" style="gap:8px">${ic(r.ic,'sm')}${r.d}${r.cur?' <span class="badge b-ok">This session</span>':''}</div></td><td class="mono">${r.ip}</td><td class="muted">${r.start}</td><td class="muted">${r.exp}</td><td class="muted">${r.act}</td><td class="r">${r.cur?'':`<button class="btn btn-ghost btn-sm" data-act="revoke-session" data-v="${r.d}">Sign out</button>`}</td></tr>`).join(''):`<tr><td colspan="6"><div class="empty"><div class="art">${ic('monitor','lg')}</div><h3>No active sessions</h3><p>This member isn't signed in anywhere.</p></div></td></tr>`}</tbody></table></div>
+  <div class="pager"><span>Device and IP come from the sign-in request (examples). Session tokens are never shown.</span></div>`}
+
+/* ---------- Roles & Permissions ---------- */
+const devs=()=>MEMBERS.filter(m=>m.role==='Developer'&&m.status!=='Revoked');
+function cloneP(p){const o={};for(const k of Object.keys(p))o[k]=p[k] instanceof Set?new Set(p[k]):p[k];return o}
+function ensureDraft(){if(!S.draft||S.draft.u!==S.permU||S.draft.proj!==S.permProject){const base=PERMS[S.permU];S.draft={u:S.permU,proj:S.permProject,audit:base.audit,p:cloneP(base.p[S.permProject])}}return S.draft}
+function diffs(){const d=S.draft;if(!d)return [];const b=PERMS[d.u],bp=b.p[d.proj],out=[];
+  for(const sc of ['project',...ENVS])for(const x of BUNDLES){const was=bp[sc].has(x.k),now=d.p[sc].has(x.k);if(was!==now)out.push({sc,b:x.n,grant:now,prod:sc==='PROD'})}
+  if(bp.prodWrite!==d.p.prodWrite)out.push({sc:'PROD',b:'Production write access',grant:d.p.prodWrite,prod:true,big:true});
+  if(b.audit!==d.audit)out.push({sc:'Organization',b:'Audit access',grant:d.audit});return out}
+PAGES['oa-perms']=()=>{
+  const tabs=`<div class="tabs" role="tablist">${[['devs','Developer permissions'],['roles','Roles & bundles']].map(([k,l])=>`<button role="tab" data-act="perm-tab" data-v="${k}" aria-selected="${S.permTab===k}">${l}</button>`).join('')}</div>`;
+  if(S.permTab==='roles')return `${pageH('Roles & Permissions','Roles are fixed. Developers receive predefined permission bundles, scoped to a project or environment.')}${tabs}${rolesRef()}`;
+  const list=devs();if(!list.find(m=>m.u===S.permU))S.permU=list[0].u;
+  const m=MEMBERS.find(x=>x.u===S.permU),d=ensureDraft(),p=d.p,dc=diffs().length;
+  const cell=(sc,b)=>{
+    const inh=sc!=='project'&&p.project.has(b.k);
+    const lockedProd=sc==='PROD'&&b.prod&&!p.prodWrite;
+    const base=PERMS[S.permU].p[S.permProject];const changed=base[sc].has(b.k)!==p[sc].has(b.k);
+    if(lockedProd)return `<td><span class="lockc" title="Needs Production write access">${ic('lock','xs')}Needs prod write</span></td>`;
+    if(sc==='project'&&b.prod)return `<td class="${changed?'changed':''}"><input type="checkbox" class="check" data-perm="${sc}|${b.k}" ${p[sc].has(b.k)?'checked':''} aria-label="${b.n} for whole project"><span class="inh">DEV · UAT${p.prodWrite?' · PROD':''}</span></td>`;
+    return `<td class="${changed?'changed':''}"><input type="checkbox" class="check" data-perm="${sc}|${b.k}" ${p[sc].has(b.k)||inh?'checked':''} ${inh?'disabled':''} aria-label="${b.n} in ${sc}">${inh?'<span class="inh">from project</span>':''}</td>`};
+  return `${pageH('Roles & Permissions','Grant predefined bundles per project and environment. A grant on the project applies to every environment in it.')}${tabs}
+  <div class="perm-layout">
+    <div class="card"><div class="card-h"><h2 style="font-size:14px">Developers</h2><span class="count">${list.length}</span></div><div class="plist">${list.map(x=>`<button class="pitem" data-act="perm-user" data-v="${x.u}" aria-current="${x.u===S.permU}"><span class="uav">${initials(x.n)}</span><span style="min-width:0"><b>${x.n}</b><small class="mono">${x.u}</small></span>${stateOf(x)!=='Active'?`<span style="margin-left:auto">${stateOf(x)==='Suspended'?'<span class="badge b-warn" style="height:18px;font-size:10.5px">Suspended</span>':'<span class="badge b-info" style="height:18px;font-size:10.5px">Pending</span>'}</span>`:''}</button>`).join('')}</div></div>
+    <div class="stack">
+      <div class="card"><div class="card-h"><div class="who row" style="gap:10px"><span class="uav">${initials(m.n)}</span><div><b>${m.n}</b><div class="mono muted" style="font-size:11.5px">${m.u}</div></div></div>
+        <label class="row" style="margin-left:auto;font-size:13px">Project <select class="select" style="width:auto" data-in="permProject">${PROJECTS.map(x=>`<option ${x===S.permProject?'selected':''}>${x}</option>`).join('')}</select></label></div>
+        ${stateOf(m)==='Suspended'?`<div style="padding:12px 16px 0"><div class="alert a-warn">${ic('pause')}<div><p style="color:inherit">Suspended. Grants are kept but have no effect until the account is active again.</p></div></div></div>`:''}
+        <div class="tw"><table class="mx"><thead><tr><th>Bundle</th><th>Whole project</th>${ENVS.map(e=>`<th><span class="env env-${e}">${e}</span></th>`).join('')}</tr></thead><tbody>
+          ${BUNDLES.map(b=>`<tr><td style="min-width:220px"><div class="bn">${ic(b.icon,'sm')}${b.n}</div><div class="bd">${b.d}</div></td>${cell('project',b)}${ENVS.map(e=>cell(e,b)).join('')}</tr>`).join('')}
+          <tr><td><div class="bn">${ic('users','sm')}User administration</div><div class="bd">Part of the Organization Admin role only</div></td><td colspan="4" class="muted" style="font-size:12px">${ic('lock','xs')} Not assignable to developers. Promote to Organization Admin instead.</td></tr>
+        </tbody></table></div>
+        <div class="pager"><span>Database-connection-level grants arrive with Database Connections in a later phase. Grants are additive. There are no deny rules.</span></div></div>
+      <div class="prodcard"><span class="ic">${ic('shield-check','lg')}</span><div class="grow"><div class="row" style="gap:8px"><h2 style="font-size:15px">Production write access</h2><span class="env env-PROD">PROD</span><span class="badge b-neutral">${ic('shield','xs')}Org Admins only</span></div>
+        <p class="sec" style="font-size:13px;margin-top:4px">Allows <b>Write operations</b> and <b>Bulk modifications</b> to be granted in PROD for <span class="mono">${S.permProject}</span>. Every production write still asks for typed confirmation and is audited.</p></div>
+        <button class="switch" role="switch" aria-checked="${p.prodWrite}" aria-label="Production write access" data-act="prod-toggle"></button></div>
+      <div class="card"><div class="card-h"><div class="grow"><h2 style="font-size:15px">Audit access</h2><p class="hint">Organization-wide. View this organization's security and database activity audit.</p></div><button class="switch brand" role="switch" aria-checked="${d.audit}" aria-label="Audit access" data-act="audit-toggle"></button></div></div>
+      ${dc?`<div class="dirtybar" role="status">${ic('alert','sm')}<span><b>${dc} unsaved change${dc>1?'s':''}</b> for ${m.u}</span><span style="flex:1"></span><button class="btn btn-ghost btn-sm" data-act="perm-discard">Discard</button><button class="btn btn-primary btn-sm" data-act="perm-review">Review changes</button></div>`:''}
+    </div></div>`};
+function bindPerms(){S.dirty=diffs().length>0}
+function rolesRef(){const R3=[
+  ['Platform Super Admin','b-plat','Managed by the StackNerve platform. Can\'t be created here.',['Creates organizations and their first admin','Read-only view of members and audit metadata'],['Manage organization users','See customer data, credentials or SQL']],
+  ['Organization Admin','b-info','Several per organization. There is no Owner role.',['Create developers and other admins','Promote, suspend and revoke members','Assign bundles, including production write','Manage IP allowlists','View organization audit'],['Create Platform Super Admins','See other organizations']],
+  ['Developer','b-neutral','Gets only the bundles granted below.',['Sign in and complete onboarding','Use assigned modules within granted scopes'],['Create users or change organization settings','Grant themselves permissions']]];
+  return `<div class="g g3">${R3.map(([n,b,s,yes,no])=>`<div class="card role-card"><span class="badge ${b}" style="align-self:flex-start">${n}</span><p class="hint">${s}</p><ul>${yes.map(y=>`<li>${ic('check','sm')}<span>${y}</span></li>`).join('')}${no.map(y=>`<li class="no">${ic('x','sm')}<span>${y}</span></li>`).join('')}</ul></div>`).join('')}</div>
+  <div class="card"><div class="card-h"><h2 style="font-size:15px">Permission bundles</h2><span class="badge b-proto">Proposed names · pending API contract</span></div><div class="tw"><table class="t"><thead><tr><th>Bundle</th><th>What it allows</th><th>Scope</th><th>Production</th></tr></thead><tbody>
+  ${[...BUNDLES.map(b=>[b.n,b.d,'Project or environment',b.prod?'<span class="badge b-err">Needs Production write access</span>':'<span class="muted">Grantable directly</span>']),['Production write access','Unlocks write and bulk bundles in PROD','Project','<span class="badge b-err">Org Admins grant it</span>'],['Audit access','View organization audit history','Organization','—'],['User administration','Manage members and access','Role-bound','Organization Admin role only']].map(r=>`<tr><td><b>${r[0]}</b></td><td class="sec" style="white-space:normal">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody></table></div></div>`}
+
+/* ---------- IP Access ---------- */
+PAGES['oa-ip']=()=>{const list=devs();if(!list.find(m=>m.u===S.ipU))S.ipU=list[0].u;const m=MEMBERS.find(x=>x.u===S.ipU);const entries=IPS[S.ipU]||[];const s=simBlock('ip',6);
+  return `${pageH('IP Access','Restrict where each developer can sign in and send requests from. The server enforces these rules.')}
+  <div class="perm-layout">
+    <div class="card"><div class="card-h"><h2 style="font-size:14px">Developers</h2></div><div class="plist">${list.map(x=>`<button class="pitem" data-act="ip-user" data-v="${x.u}" aria-current="${x.u===S.ipU}"><span class="uav">${initials(x.n)}</span><span style="min-width:0"><b>${x.n}</b><small>${(IPS[x.u]||[]).length?(IPS[x.u].length+' rule'+(IPS[x.u].length>1?'s':'')):'No restriction'}</small></span></button>`).join('')}</div></div>
+    <div class="card"><div class="card-h"><div class="who row" style="gap:10px"><span class="uav">${initials(m.n)}</span><div><b>${m.n}</b><div class="mono muted" style="font-size:11.5px">${m.u}</div></div></div><span class="count" style="margin-left:auto">${entries.length} rule${entries.length===1?'':'s'}</span></div>
+      <form class="ip-add" data-form="ip-add" novalidate>
+        <div class="field"><label for="ipv">IP address or CIDR range<span class="req">*</span></label><input class="input mono" id="ipv" data-in="ipv" autocomplete="off" placeholder="203.0.113.25 or 203.0.113.0/24" aria-describedby="ipv-m"><span id="ipv-m" class="hint">IPv4 or IPv6. Examples use documentation ranges.</span></div>
+        <div class="field"><label for="ipl">Label</label><input class="input" id="ipl" placeholder="e.g. Office network" maxlength="60"></div>
+        <button class="btn btn-primary" id="ipAdd" disabled>${ic('plus','sm')}Add rule</button>
+      </form>
+      <div class="tw"><table class="t"><thead><tr><th>Address / range</th><th>Type</th><th>Label</th><th>Added by</th><th>Added</th><th class="r"><span class="sr">Actions</span></th></tr></thead><tbody>
+      ${s?s.html:entries.length?entries.map((e,i)=>{const v=validIP(e.v);return `<tr><td class="mono">${e.v}</td><td class="muted" style="font-size:12px">${v.kind}</td><td>${esc(e.label)}</td><td class="mono muted" style="font-size:12px">${e.by}</td><td class="muted">${e.at}</td><td class="r"><button class="btn btn-ghost btn-sm" data-act="ip-edit" data-i="${i}">${ic('edit','sm')}Edit</button><button class="btn btn-ghost btn-sm" style="color:var(--err)" data-act="ip-remove" data-i="${i}">${ic('trash','sm')}Remove</button></td></tr>`}).join(''):`<tr><td colspan="6" style="white-space:normal"><div class="empty"><div class="art">${ic('globe','lg')}</div><h3>No IP restriction for ${m.u}</h3><p>Proposed behaviour: with no rules, sign-in is allowed from any address. Add a rule to restrict it. (Decision pending.)</p></div></td></tr>`}
+      </tbody></table></div>
+      <div class="pager"><span>${ic('info','xs')} Changes apply to new sign-ins and requests and are recorded in Security Audit.</span></div></div>
+  </div>`};
+const v4int=a=>a.split('.').reduce((x,o)=>x*256+ +o,0);
+const intv4=n=>[24,16,8,0].map(s=>Math.floor(n/2**s)%256).join('.');
+function isV6(a){if(!/^[0-9a-fA-F:]+$/.test(a)||a.length<2)return false;const dbl=(a.match(/::/g)||[]).length;if(dbl>1||/:::/.test(a))return false;const parts=a.split(':');if(dbl===0&&parts.length!==8)return false;if(parts.length>8)return false;if(dbl===0&&parts.some(p=>!p))return false;return parts.every(p=>p.length<=4)}
+function validIP(raw,list){const v=(raw||'').trim();if(!v)return{err:'Enter an IP address or CIDR range.'};
+  const parts=v.split('/');if(parts.length>2)return{err:'Use a single "/" before the prefix length.'};
+  const [addr,pre]=parts;const v4=/^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/.test(addr),v6=!v4&&isV6(addr);
+  if(!v4&&!v6)return{err:/^\d+(\.\d+)*$/.test(addr)?'IPv4 needs four numbers from 0 to 255, like 203.0.113.25.':'Not a valid IPv4 or IPv6 address.'};
+  const max=v4?32:128;let p=max;
+  if(pre!==undefined){if(!/^\d{1,3}$/.test(pre)||+pre>max)return{err:`Prefix length must be between 0 and ${max}.`};p=+pre;
+    if(v4&&p<32){const n=v4int(addr),size=2**(32-p);if(n%size)return{err:`Host bits are set. Did you mean ${intv4(n-n%size)}/${p}?`}}}
+  if(list&&list.some(e=>e.v===v))return{err:'This address or range is already on the list.'};
+  const kind=(pre===undefined?'Single address':'Range')+' · '+(v4?'IPv4':'IPv6');
+  const warn=(v4&&p<16)||(v6&&p<32)?`Very broad: ${v4?(2**(32-p)).toLocaleString()+' addresses':'an extremely large IPv6 range'}. Make sure this is intended.`:null;
+  return{ok:true,kind,warn,count:v4?2**(32-p):null}}
+
+/* ---------- Audit (shared) ---------- */
+const OUT={Success:['out-ok','checkc'],Failure:['out-fail','xc'],Denied:['out-deny','lock']};
+const outcome=e=>`<span class="${OUT[e.outcome][0]}">${ic(OUT[e.outcome][1],'sm')}${e.outcome}</span>`;
+const evtCell=e=>`<div class="evt"><span class="ei">${ic(EVT_ICON[e.type]||'file','sm')}</span><div><b>${e.type}</b>${e.target?`<div class="muted" style="font-size:12px">→ <span class="mono">${e.target}</span></div>`:''}</div></div>`;
+function auditData(scope){const st=S.audit[scope],f=st.f;
+  return AUDIT.filter(e=>e.cat===st.tab&&(scope==='platform'||e.org==='example-org')&&(!f.org||e.org===f.org)&&(!f.user||e.user===f.user)&&(!f.type||e.type===f.type)&&(!f.outcome||e.outcome===f.outcome)&&(!f.project||e.project===f.project)&&(!f.env||e.env===f.env)&&(!f.db||e.db===f.db)&&(!f.from||e.ts.slice(0,10)>=f.from)&&(!f.to||e.ts.slice(0,10)<=f.to))}
+function auditPage(scope){const st=S.audit[scope],plat=scope==='platform';
+  const title=plat?'Platform Audit':'Security Audit';
+  const sub=plat?'Security, administration and database activity metadata across all organizations. Read-only.':'Activity in Example Organization only. Other organizations are never shown.';
+  const base=AUDIT.filter(e=>e.cat===st.tab&&(plat||e.org==='example-org'));
+  const uniq=k=>[...new Set(base.map(e=>e[k]).filter(Boolean))].sort();
+  const sel=(k,label,opts,fmt=x=>x)=>`<div class="field"><label for="af-${k}">${label}</label><select class="select" id="af-${k}" data-af="${k}" data-scope="${scope}"><option value="">All</option>${opts.map(o=>`<option value="${esc(o)}" ${st.f[k]===o?'selected':''}>${esc(fmt(o))}</option>`).join('')}</select></div>`;
+  const filters=[plat?sel('org','Organization',uniq('org'),orgName):'',st.tab==='db'?sel('project','Project',uniq('project')):'',st.tab==='db'?sel('env','Environment',uniq('env')):'',sel('user','User',uniq('user')),st.tab==='db'?sel('db','Database',uniq('db')):'',sel('type','Activity',uniq('type')),sel('outcome','Outcome',uniq('outcome')),
+    `<div class="field"><label for="af-from">From</label><input type="date" class="input" id="af-from" data-af="from" data-scope="${scope}" value="${st.f.from||''}"></div><div class="field"><label for="af-to">To</label><input type="date" class="input" id="af-to" data-af="to" data-scope="${scope}" value="${st.f.to||''}"></div>`].join('');
+  const active=Object.entries(st.f).filter(([,v])=>v);
+  return `${pageH(title,sub,plat?'<span class="badge b-plat">All organizations · metadata only</span>':'<span class="badge b-info">'+ic('lock','xs')+'Scoped to Example Organization</span>')}
+  <div class="card"><div class="tabs" role="tablist" style="padding:0 16px">${[['sec','Security & administration'],['db','Database activity']].map(([k,l])=>`<button role="tab" data-act="audit-tab" data-v="${k}" data-scope="${scope}" aria-selected="${st.tab===k}">${l}${k==='db'?' <span class="badge b-proto" style="height:18px;font-size:10.5px">Later phase</span>':''}</button>`).join('')}</div>
+    ${st.tab==='db'?`<div class="scope-strip">${ic('info','sm')}<span>Interface for events that arrive with database features. <b style="color:var(--text)">SQL text, parameters and results are never recorded in audit views.</b></span></div>`:''}
+    <div class="filters">${filters}</div>
+    ${active.length?`<div class="chips-active">Filters:${active.map(([k,v])=>`<button class="fchip" data-act="af-clear" data-k="${k}" data-scope="${scope}" aria-label="Remove filter ${k}">${k}: ${esc(k==='org'?orgName(v):v)}${ic('x','xs')}</button>`).join('')}<button class="btn btn-ghost btn-sm" data-act="af-clear-all" data-scope="${scope}">Clear all</button></div>`:''}
+    <div id="auditBody-${scope}">${auditBody(scope)}</div>
+    <div class="pager"><span>${ic('info','xs')} Filters shown are proposed; only filters the API contract supports will ship. Times in UTC.</span></div></div>`}
+function auditBody(scope){const st=S.audit[scope],plat=scope==='platform',db=st.tab==='db';
+  const cols=['Event','User',plat?'Organization':null,db?'Project':null,db?'Env':null,db?'Database':null,'Outcome',db?'Duration':null,db?'Rows':null,'Source IP','Time (UTC)'].filter(Boolean);
+  const s=simBlock('audit',cols.length);const all=auditData(scope),size=8,page=Math.min(st.page,Math.max(0,Math.ceil(all.length/size)-1));st.page=page;
+  const rows=s?s.html:(all.length?all.slice(page*size,page*size+size).map(e=>`<tr class="click" tabindex="0" data-act="open-event" data-v="${e.id}" data-scope="${scope}"><td>${evtCell(e)}</td><td class="mono" style="font-size:12px">${e.user}</td>${plat?`<td>${orgName(e.org)}</td>`:''}${db?`<td class="mono" style="font-size:12px">${e.project||'—'}</td><td>${e.env?`<span class="env env-${e.env}">${e.env}</span>`:'—'}</td><td class="mono" style="font-size:12px">${e.db||'—'}</td>`:''}<td>${outcome(e)}</td>${db?`<td class="mono num r" style="font-size:12px">${e.dur!=null?e.dur+' ms':'—'}</td><td class="mono num r" style="font-size:12px">${e.rows!=null?e.rows:'—'}</td>`:''}<td class="mono muted" style="font-size:12px">${e.ip}</td><td class="mono muted" style="font-size:12px">${e.ts}</td></tr>`).join('')
+    :`<tr><td colspan="${cols.length}"><div class="empty"><div class="art">${ic('filter','lg')}</div><h3>No events match these filters</h3><p>Remove a filter or widen the date range.</p></div></td></tr>`);
+  const more=!s&&(page+1)*size<all.length;
+  return `<div class="tw"><table class="t"><thead><tr>${cols.map(c=>`<th class="${['Duration','Rows'].includes(c)?'r':''}">${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>${pager(s?0:Math.min(size,Math.max(0,all.length-page*size)),more,scope)}`}
+function openEvent(id,scope){const e=AUDIT.find(x=>x.id===id);if(!e)return;const plat=scope==='platform';
+  const kv=(rows)=>`<dl class="kv">${rows.filter(r=>r[1]!=null&&r[1]!=='').map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  const cp=v=>`<span class="copyable"><span class="mono">${v}</span><button class="btn btn-ghost btn-icon btn-sm" data-act="copy" data-v="${v}" aria-label="Copy ${v}">${ic('copy','xs')}</button></span>`;
+  drawer.innerHTML=`<div class="dr-h"><span class="evt"><span class="ei" style="width:36px;height:36px">${ic(EVT_ICON[e.type]||'file')}</span></span><div class="grow"><h2 id="drTitle">${e.type}</h2><div class="row" style="margin-top:4px">${outcome(e)}<span class="muted mono" style="font-size:12px">${e.ts} UTC</span></div></div><button class="btn btn-ghost btn-icon btn-sm" data-act="drawer-close" aria-label="Close">${ic('x')}</button></div>
+  <div class="dr-b">
+    <section class="dr-sec"><h3>Event</h3>${kv([['Category',e.cat==='sec'?'Security & administration':'Database activity'],['Activity',e.type],['Outcome',outcome(e)],['Details',e.detail?esc(e.detail):null],['Target',e.target?`<span class="mono">${e.target}</span>`:null],['Duration',e.dur!=null?e.dur+' ms':null],['Affected rows',e.rows!=null?e.rows:null]])}</section>
+    <section class="dr-sec"><h3>Actor</h3>${kv([['User',`<span class="mono">${e.user}</span>`],['Role at the time',e.role],['Source IP',`<span class="mono">${e.ip}</span>`]])}</section>
+    <section class="dr-sec"><h3>Scope</h3>${kv([['Organization',orgName(e.org)],['Project',e.project?`<span class="mono">${e.project}</span>`:null],['Environment',e.env?`<span class="env env-${e.env}">${e.env}</span>`:null],['Database',e.db?`<span class="mono">${e.db}</span>`:null]])}</section>
+    <section class="dr-sec"><h3>Correlation</h3>${kv([['Event ID',cp(e.id)],['Request ID',cp(e.req)],['Session reference',e.sess?`<span class="mono">${e.sess}</span> <span class="hint">(reference, not the token)</span>`:'<span class="muted">No session (before sign-in)</span>']])}</section>
+    <div class="redact"><b style="color:var(--text);font-size:12.5px">${ic('eye-off','xs')} Never shown in audit${plat?' · including to Platform Super Admins':''}</b><div class="chips">${['SQL text','SQL parameters','Result rows','Record values','Passwords','TOTP secrets','Recovery codes','Session tokens','Database credentials'].map(x=>`<span>${x}</span>`).join('')}</div></div>
+    <span class="badge b-proto" style="align-self:flex-start">Illustrative event</span>
+  </div>`;
+  drawer.showModal();}
+
+/* ---------------- Developer ---------------- */
+PAGES['dev-overview']=()=>{const P=PERMS['sample.dev1'];const scopes=k=>{const out=[];for(const pr of PROJECTS){const p=P.p[pr];const envs=ENVS.filter(e=>p.project.has(k)&&(!BUNDLES.find(b=>b.k===k).prod||e!=='PROD'||p.prodWrite)||p[e].has(k));if(envs.length)out.push([pr,envs])}return out};
+  return `${pageH('Welcome, Sample Developer One','Here\'s what you can use in Example Organization. Your Organization Admins manage these grants.')}
+  <div class="alert a-info">${ic('info')}<div><p style="color:inherit">Database tools (schemas, queries, data changes) arrive in later phases. The cards show what you'll have access to.</p></div></div>
+  <div class="g g3">${BUNDLES.map(b=>{const sc=scopes(b.k);return `<div class="card mod ${sc.length?'':'off'}"><div class="mh"><span class="mi2">${ic(b.icon)}</span><div class="grow"><h3>${b.n}</h3><span class="hint">${b.d}</span></div></div>
+    ${sc.length?sc.map(([pr,envs])=>`<div class="row" style="gap:6px"><span class="mono muted" style="font-size:12px">${pr}</span>${envs.map(e=>`<span class="env env-${e}">${e}</span>`).join('')}</div>`).join('')+'<span class="badge b-neutral" style="align-self:flex-start">Feature arrives in a later phase</span>':`<span class="row muted" style="font-size:12px;gap:6px">${ic('lock','xs')}Not assigned · ask an Organization Admin</span>`}</div>`}).join('')}
+  <div class="card mod off"><div class="mh"><span class="mi2">${ic('shield-check')}</span><div class="grow"><h3>Production write access</h3><span class="hint">Granted separately by an Organization Admin</span></div></div><span class="row muted" style="font-size:12px;gap:6px">${ic('lock','xs')}Not granted</span></div>
+  <div class="card mod ${P.audit?'':'off'}"><div class="mh"><span class="mi2">${ic('history')}</span><div class="grow"><h3>Audit access</h3><span class="hint">Organization audit history</span></div></div><span class="row muted" style="font-size:12px;gap:6px">${ic('lock','xs')}Not assigned</span></div></div>`};
+PAGES['dev-modules']=()=>{const P=PERMS['sample.dev1'];
+  return `${pageH('Assigned Modules','Your permission bundles by project and environment. Read-only.')}${PROJECTS.map(pr=>{const p=P.p[pr];const any=BUNDLES.some(b=>p.project.has(b.k)||ENVS.some(e=>p[e].has(b.k)));
+  return `<div class="card"><div class="card-h"><h2 style="font-size:15px" class="mono">${pr}</h2></div>${any?`<div class="tw"><table class="mx"><thead><tr><th>Bundle</th><th>Whole project</th>${ENVS.map(e=>`<th><span class="env env-${e}">${e}</span></th>`).join('')}</tr></thead><tbody>${BUNDLES.map(b=>`<tr><td><div class="bn">${ic(b.icon,'sm')}${b.n}</div></td><td>${p.project.has(b.k)?ic('check','sm'):'<span class="muted">—</span>'}</td>${ENVS.map(e=>{const lk=b.prod&&e==='PROD'&&!p.prodWrite;const has=!lk&&(p[e].has(b.k)||p.project.has(b.k));return `<td>${lk?`<span class="lockc">${ic('lock','xs')}</span>`:has?`<span style="color:var(--ok)">${ic('check','sm')}</span>`:'<span class="muted">—</span>'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:`<div class="empty"><div class="art">${ic('key','lg')}</div><h3>No access in this project</h3><p>Ask an Organization Admin if you need it.</p></div>`}</div>`}).join('')}`};
+PAGES['account']=()=>{const me=ME[S.persona];
+  return `${pageH('Account & Security','Your profile, two-step verification and active sessions.')}
+  <div class="g g2"><div class="card"><div class="card-h"><h2 style="font-size:15px">Profile</h2></div><div class="card-b"><dl class="kv"><dt>Username</dt><dd class="mono">${me.u}</dd><dt>Display name</dt><dd>${me.n}</dd><dt>Role</dt><dd>${S.persona==='sa'?'Platform Super Admin':S.persona==='oa'?'Organization Admin':'Developer'}</dd><dt>Scope</dt><dd>${S.persona==='sa'?'StackNerve Platform':ORG.name}</dd></dl></div></div>
+  <div class="card"><div class="card-h"><h2 style="font-size:15px">Sign-in security</h2></div><div class="card-b stack" style="gap:12px">
+    <div class="row">${ic('phone')}<div class="grow"><b style="font-weight:600">Authenticator app</b><div class="hint">Enrolled 2026-11-06 (example)</div></div><span class="badge b-ok">${ic('check','xs')}Active</span></div>
+    <div class="row">${ic('key')}<div class="grow"><b style="font-weight:600">Recovery codes</b><div class="hint">Regeneration policy pending decision D-05</div></div><button class="btn btn-secondary btn-sm" disabled title="Pending product decision">Regenerate</button></div>
+    <div class="row">${ic('lock')}<div class="grow"><b style="font-weight:600">Password</b><div class="hint">Set by you. Change-password flow pending product decision.</div></div><button class="btn btn-secondary btn-sm" disabled title="Pending product decision">Change</button></div></div></div></div>
+  <div class="card"><div class="card-h"><h2 style="font-size:15px">Active sessions</h2><span class="muted" style="font-size:12px">Up to 3 at once · 120 min each · ends after 30 min idle</span></div>${sessionsTable(2,true)}</div>`};
+
+/* ---------------- Dialog helpers ---------------- */
+function confirmDlg(o){
+  const conseq=o.conseq?`<div class="conseq">${o.conseq.map(([k,t])=>`<div>${ic(k==='y'?'x':k==='n'?'check':'info','sm '+k)}<span>${t}</span></div>`).join('')}</div>`:'';
+  dlg.innerHTML=`<form method="dialog"><div class="dlg-b"><div class="dlg-h"><div class="dlg-ic ${o.tone||''}">${ic(o.icon||'info','lg')}</div><div><h2 id="dlgT">${o.title}</h2>${o.body?`<p>${o.body}</p>`:''}</div></div>${o.extra||''}${conseq}
+    ${o.type?`<div class="field"><label for="dlgIn">Type <span class="mono" style="background:var(--sunken);padding:1px 5px;border-radius:4px;color:var(--text)">${esc(o.type)}</span> to confirm</label><input class="input mono" id="dlgIn" autocomplete="off"></div>`:''}
+    ${o.ack?`<label class="check-row"><input type="checkbox" class="check" id="dlgAck"><span>${o.ack}</span></label>`:''}</div>
+    <div class="dlg-f"><button class="btn btn-secondary" value="cancel" autofocus>${o.cancel||'Cancel'}</button>${o.noConfirm?'':`<button type="button" class="btn ${o.danger?'btn-danger':'btn-primary'}" id="dlgGo" ${o.type||o.ack?'disabled':''}>${o.confirm||'Confirm'}</button>`}</div></form>`;
+  dlg.setAttribute('aria-labelledby','dlgT');
+  const go=$('#dlgGo',dlg),inp=$('#dlgIn',dlg),ack=$('#dlgAck',dlg);
+  const upd=()=>{if(go)go.disabled=(o.type&&(!inp||inp.value.trim()!==o.type))||(o.ack&&!ack.checked)};
+  inp&&inp.addEventListener('input',upd);ack&&ack.addEventListener('change',upd);
+  go&&go.addEventListener('click',()=>{dlg.close();o.onConfirm&&o.onConfirm()});
+  if(o.onOpen)o.onOpen(dlg);
+  dlg.showModal();
+}
+function toast(title,msg,kind='ok',isProto=true){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');
+  const col={ok:'var(--ok)',warn:'var(--warn)',err:'var(--err-solid)',info:'var(--brand)'}[kind];
+  t.innerHTML=`<span class="ti" style="background:${col}">${ic(kind==='ok'?'check':kind==='info'?'info':'alert','xs')}</span><div class="grow"><b>${title}</b>${msg?`<p>${msg}</p>`:''}${isProto?'<p class="hint" style="margin-top:2px">Prototype · no request sent</p>':''}</div><button class="btn btn-ghost btn-icon btn-sm" aria-label="Dismiss">${ic('x','xs')}</button>`;
+  t.querySelector('button').onclick=()=>t.remove();$('#toasts').appendChild(t);setTimeout(()=>t.remove(),6000)}
+
+/* ---------------- Member actions ---------------- */
+function memberMenu(btn,u){const m=MEMBERS.find(x=>x.u===u);const items=[];
+  items.push(`<button class="mi" data-act="open-member" data-v="${u}">${ic('eye','sm')}View details</button>`);
+  if(m.role==='Developer'&&m.status!=='Revoked'){items.push(`<button class="mi" data-act="goto-perms" data-v="${u}">${ic('key','sm')}Edit permissions</button>`,`<button class="mi" data-act="goto-ip" data-v="${u}">${ic('globe','sm')}Manage IP access</button>`)}
+  if(m.role==='Developer'&&m.status==='Active')items.push(m.act==='Activated'?`<button class="mi" data-act="promote" data-v="${u}">${ic('arrow-up','sm')}Promote to Organization Admin</button>`:`<button class="mi" aria-disabled="true">${ic('arrow-up','sm')}Promote<small>After activation</small></button>`);
+  if(m.status!=='Revoked'){items.push('<hr>');if(m.status==='Active')items.push(`<button class="mi danger" data-act="suspend" data-v="${u}">${ic('pause','sm')}Suspend…</button>`);items.push(`<button class="mi danger" data-act="revoke" data-v="${u}">${ic('ban','sm')}Revoke…</button>`)}
+  openPop(btn,items.join(''));}
+function lastAdminBlock(m,action){if(m.role==='Organization Admin'&&activeAdmins().length===1&&activeAdmins()[0].u===m.u){
+  confirmDlg({tone:'warn',icon:'shield',title:`Can't ${action} the last active Organization Admin`,body:`${m.u} is the only active Organization Admin in Example Organization. Without one, nobody could manage members or access.`,conseq:[['p','Activate sample.admin2 (pending) or promote a developer first'],['p','Then you can '+action+' this account']],noConfirm:true,cancel:'Got it'});return true}return false}
+const ACT={
+  go:(el)=>{closeSide();go(el.dataset.r)},
+  retry:()=>{setSim('normal')},
+  signin:(el)=>signIn(el.dataset.v),
+  'login-path':(el)=>{S.loginPath=el.dataset.v;render()},
+  'toggle-pw':(el)=>{const i=$('#'+el.dataset.for);const show=i.type==='password';i.type=show?'text':'password';el.setAttribute('aria-label',show?'Hide password':'Show password');el.innerHTML=ic(show?'eye-off':'eye','sm')},
+  'toggle-recovery':()=>{S.useRecovery=!S.useRecovery;render()},
+  'exp-reason':(el)=>{S.expReason=el.dataset.v;render()},
+  'side-open':()=>$('#side').classList.add('open'),'side-close':()=>closeSide(),
+  'user-menu':(el)=>openPop(el,`<button class="mi" data-act="go" data-r="account">${ic('shield','sm')}Account &amp; Security</button><hr><button class="mi" data-act="signout">${ic('logout','sm')}Sign out</button>`,true),
+  signout:()=>{closePop();signOut();toast('Signed out','Your session was ended on the server.','info')},
+  reauth:()=>{signOut();toast('Signed out','Sign in again to start a new 120-minute session.','info')},
+  'open-org':(el)=>{S.orgId=el.dataset.v;S.orgTab='members';go('sa-org')},
+  'org-status':(el)=>{S.orgStatus=el.dataset.v;render()},
+  'org-tab':(el)=>{S.orgTab=el.dataset.v;render()},
+  'audit-org':(el)=>{S.audit.platform.f={org:el.dataset.v};S.audit.platform.page=0;go('sa-audit')},
+  'cred-reveal':(el)=>{const v=$('#credVal');const h=v.dataset.hidden==='1';v.textContent=h?'EXAMPLE-ONLY-NOT-REAL':'••••••••••••••••';v.dataset.hidden=h?'0':'1';el.innerHTML=ic(h?'eye-off':'eye','sm')+(h?'Hide':'Reveal')},
+  'cred-done':(el)=>{S.created=null;S.newMember=null;if(el.dataset.u)S.permU=el.dataset.u;go(el.dataset.r,{force:true})},
+  copy:(el)=>{try{navigator.clipboard&&navigator.clipboard.writeText(el.dataset.v).catch(()=>{})}catch(e){}toast('Copied to clipboard','',  'ok',false)},
+  'open-member':(el)=>{closePop();S.memberU=el.dataset.v;S.memberTab='overview';go('oa-member')},
+  'member-tab':(el)=>{S.memberTab=el.dataset.v;render()},
+  'member-menu':(el,e)=>{e.stopPropagation();memberMenu(el,el.dataset.v)},
+  'goto-perms':(el)=>{closePop();S.permU=el.dataset.v;S.permTab='devs';go('oa-perms')},
+  'goto-ip':(el)=>{closePop();S.ipU=el.dataset.v;go('oa-ip')},
+  promote:(el)=>{closePop();const m=MEMBERS.find(x=>x.u===el.dataset.v);confirmDlg({icon:'arrow-up',title:`Promote ${m.u} to Organization Admin?`,body:'They will gain full administration of Example Organization.',
+    conseq:[['p','Create, suspend and revoke members, and promote other admins'],['p','Assign any permission bundle, including <b>production write access</b>'],['p','Manage IP allowlists and view the full organization audit'],['n','Their existing developer grants are kept'],['p','Recorded in Security Audit as User promoted']],
+    ack:'I understand this gives full organization administration.',confirm:'Promote to Organization Admin',onConfirm:()=>toast(`${m.u} promoted`,'They now have Organization Admin access.')})},
+  suspend:(el)=>{closePop();const m=MEMBERS.find(x=>x.u===el.dataset.v);if(lastAdminBlock(m,'suspend'))return;confirmDlg({tone:'warn',icon:'pause',title:`Suspend ${m.u}?`,body:'Suspension blocks access but keeps the account.',
+    conseq:[['y','Signs out all of their active sessions'],['y','Blocks sign-in until reinstated'],['n','Keeps their permissions, IP rules and audit history']],confirm:'Suspend account',danger:true,onConfirm:()=>toast(`${m.u} suspended`,'Active sessions were signed out.','warn')})},
+  revoke:(el)=>{closePop();const m=MEMBERS.find(x=>x.u===el.dataset.v);if(lastAdminBlock(m,'revoke'))return;confirmDlg({tone:'err',icon:'ban',title:`Revoke ${m.u}?`,body:'Revoking permanently removes this person\'s access to Example Organization.',
+    conseq:[['y','Signs out all sessions and blocks sign-in permanently'],['y','Removes all permission bundles and IP rules'],['n','The username stays in audit history'],['n','No external database or data is touched']],type:m.u,confirm:'Revoke access',danger:true,onConfirm:()=>toast(`${m.u} revoked`,'Access was permanently removed.','warn')})},
+  'perm-tab':(el)=>{S.permTab=el.dataset.v;render()},
+  'perm-user':(el)=>{if(el.dataset.v===S.permU)return;const sw=()=>{S.draft=null;S.dirty=false;S.permU=el.dataset.v;render()};if(diffs().length)confirmDlg({tone:'warn',icon:'alert',title:'Discard unsaved changes?',body:`Changes for ${S.permU} haven't been applied.`,confirm:'Discard changes',danger:true,cancel:'Keep editing',onConfirm:sw});else sw()},
+  'prod-toggle':()=>{const d=ensureDraft();if(!d.p.prodWrite){confirmDlg({tone:'err',icon:'shield-check',title:`Allow production writes for ${S.permU}?`,body:`Stages production write access in <span class="mono">${S.permProject}</span>. Nothing changes until you apply.`,
+    conseq:[['p','Lets you grant Write operations and Bulk modifications in PROD'],['p','Each production write still needs typed confirmation by the developer'],['p','Recorded in Security Audit as Permissions assigned']],ack:'I have confirmed this developer needs production write access.',confirm:'Stage production access',danger:true,onConfirm:()=>{d.p.prodWrite=true;render()}})}else{d.p.prodWrite=false;d.p.PROD.delete('write');d.p.PROD.delete('bulk');render()}},
+  'audit-toggle':()=>{const d=ensureDraft();d.audit=!d.audit;render()},
+  'perm-discard':()=>{S.draft=null;S.dirty=false;render()},
+  'perm-review':()=>{const ch=diffs();const prod=ch.some(c=>c.prod);
+    confirmDlg({tone:prod?'err':'',icon:'key',title:`Apply ${ch.length} permission change${ch.length>1?'s':''} for ${S.permU}?`,body:`Project <span class="mono">${S.permProject}</span>. Takes effect on their next request.`,
+      extra:`<div class="conseq">${ch.map(c=>`<div>${ic(c.grant?'plus':'x','sm '+(c.grant?'n':'y'))}<span><b>${c.grant?'Grant':'Remove'}</b> ${c.b} · ${c.sc==='project'?'whole project':c.sc==='Organization'?'organization':`<span class="env env-${c.sc}">${c.sc}</span>`}</span></div>`).join('')}</div>`,
+      ack:prod?'I understand this changes production access.':null,confirm:'Apply changes',danger:prod,onConfirm:()=>{const d=S.draft,b=PERMS[d.u];b.p[d.proj]=cloneP(d.p);b.audit=d.audit;S.draft=null;S.dirty=false;render();toast('Permissions updated',`${ch.length} change${ch.length>1?'s':''} applied for ${d.u}.`)}})},
+  'ip-user':(el)=>{S.ipU=el.dataset.v;render()},
+  'ip-remove':(el)=>{const e=IPS[S.ipU][+el.dataset.i];confirmDlg({tone:'err',icon:'trash',title:`Remove ${e.v}?`,body:`From ${S.ipU}'s IP allowlist.`,conseq:[['y',`New sign-ins and requests from ${e.v} will be rejected`+(IPS[S.ipU].length===1?'. <b>This is the last rule:</b> the developer becomes unrestricted (proposed behaviour)':'')],['p','Recorded in Security Audit as IP allowlist changed']],confirm:'Remove rule',danger:true,onConfirm:()=>toast('Rule removed',`${e.v} removed for ${S.ipU}.`)})},
+  'ip-edit':(el)=>{const e=IPS[S.ipU][+el.dataset.i];const others=IPS[S.ipU].filter((_,i)=>i!==+el.dataset.i);
+    confirmDlg({icon:'edit',title:'Edit IP rule',body:`For ${S.ipU}. Changes are confirmed before they apply.`,extra:`<div class="field"><label for="eIp">IP address or CIDR range</label><input class="input mono" id="eIp" value="${e.v}"><span class="hint" id="eIpM">${validIP(e.v).kind}</span></div><div class="field"><label for="eLb">Label</label><input class="input" id="eLb" value="${esc(e.label)}"></div>`,
+      confirm:'Save rule',onOpen:(d)=>{const i=$('#eIp',d),m=$('#eIpM',d),g=$('#dlgGo',d);i.addEventListener('input',()=>{const r=validIP(i.value,others);i.setAttribute('aria-invalid',String(!r.ok));m.className=r.ok?(r.warn?'err-msg':'hint'):'err-msg';m.textContent=r.ok?(r.warn||r.kind):r.err;g.disabled=!r.ok})},
+      onConfirm:()=>toast('Rule updated',`Updated for ${S.ipU}. Applies to new sign-ins and requests.`)})},
+  'audit-tab':(el)=>{const st=S.audit[el.dataset.scope];st.tab=el.dataset.v;st.f={};st.page=0;render()},
+  'af-clear':(el)=>{const st=S.audit[el.dataset.scope];delete st.f[el.dataset.k];st.page=0;render()},
+  'af-clear-all':(el)=>{const st=S.audit[el.dataset.scope];st.f={};st.page=0;render()},
+  'pg-next':(el)=>{if(!el.dataset.k)return;S.audit[el.dataset.k].page++;$('#auditBody-'+el.dataset.k).innerHTML=auditBody(el.dataset.k)},
+  'pg-prev':(el)=>{if(!el.dataset.k)return;S.audit[el.dataset.k].page=Math.max(0,S.audit[el.dataset.k].page-1);$('#auditBody-'+el.dataset.k).innerHTML=auditBody(el.dataset.k)},
+  'open-event':(el)=>openEvent(el.dataset.v,el.dataset.scope),
+  'drawer-close':()=>drawer.close(),
+  'revoke-session':(el)=>confirmDlg({tone:'warn',icon:'logout',title:`Sign out ${el.dataset.v}?`,body:'That device will need to sign in again with password and authenticator code.',confirm:'Sign out session',danger:true,onConfirm:()=>toast('Session signed out','Recorded in Security Audit as Session revoked.')}),
+  'revoke-others':(el)=>confirmDlg({tone:'warn',icon:'logout',title:el.dataset.v==='self'?'Sign out all other sessions?':`Sign out all sessions for ${el.dataset.v}?`,body:el.dataset.v==='self'?'This session stays signed in.':'They\'ll need to sign in again.',confirm:'Sign out',danger:true,onConfirm:()=>toast('Sessions signed out','Recorded in Security Audit as Session revoked.')})
+};
+
+/* ---------------- Popover menu ---------------- */
+function openPop(btn,html,up){pop.innerHTML=html;pop.classList.add('open');const r=btn.getBoundingClientRect();const w=240;
+  let left=Math.min(window.innerWidth-w-8,Math.max(8,r.right-w));pop.style.left=left+'px';pop.style.minWidth=w+'px';
+  const h=pop.offsetHeight;let top=up||r.bottom+h+8>window.innerHeight?r.top-h-6:r.bottom+6;pop.style.top=Math.max(8,top)+'px';
+  btn.setAttribute('aria-expanded','true');pop._btn=btn;const f=pop.querySelector('.mi:not([aria-disabled])');f&&f.focus()}
+function closePop(){if(!pop.classList.contains('open'))return;pop.classList.remove('open');pop._btn&&pop._btn.setAttribute('aria-expanded','false')}
+function closeSide(){const s=$('#side');s&&s.classList.remove('open')}
+
+/* ---------------- Events ---------------- */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');
+  if(!e.target.closest('#pop')&&!(el&&['member-menu','user-menu'].includes(el.dataset.act)))closePop();
+  if(!el)return;
+  if(el.getAttribute('aria-disabled')==='true')return;
+  const fn=ACT[el.dataset.act];if(fn){if(el.tagName!=='INPUT')e.preventDefault();fn(el,e)}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closePop();
+  const tr=e.target.closest&&e.target.closest('tr.click');
+  if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tr.click()}
+  if(e.target.matches('[data-otp]')&&e.key==='Backspace'&&!e.target.value){const p=e.target.previousElementSibling;const prev=p&&p.classList.contains('gap')?p.previousElementSibling:p;prev&&prev.focus()}
+  if(pop.classList.contains('open')&&['ArrowDown','ArrowUp'].includes(e.key)){const items=$$('.mi:not([aria-disabled])',pop);const i=items.indexOf(document.activeElement);const n=items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length];n&&n.focus();e.preventDefault()}
+});
+document.addEventListener('input',e=>{
+  const t=e.target,k=t.dataset.in;
+  if(t.hasAttribute('data-dirty'))S.dirty=true;
+  if(t.matches('[data-otp]')){t.value=t.value.replace(/\D/g,'').slice(-1);if(t.value){let n=t.nextElementSibling;if(n&&n.classList.contains('gap'))n=n.nextElementSibling;n&&n.focus()}otpCheck(t)}
+  if(k==='orgQ'){S.orgQ=t.value;$('#orgRows').innerHTML=orgRows()}
+  if(k==='memQ'){S.memQ=t.value;$('#memRows').innerHTML=memRows()}
+  if(k==='rc'){$('#totpGo').disabled=!/^[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}$/.test(t.value.trim())}
+  if(k==='pw')pwCheck();
+  if(k==='orgname'){const id=$('#oi');if(id&&!id.dataset.touched){id.value=t.value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);slugCheck(id)}}
+  if(k==='orgid'){t.dataset.touched='1';slugCheck(t)}
+  if(k==='uname')unameCheck(t);
+  if(k==='ipv'){const r=validIP(t.value,IPS[S.ipU]);const m=$('#ipv-m');const empty=!t.value.trim();t.setAttribute('aria-invalid',String(!empty&&!r.ok));m.className=empty?'hint':r.ok?(r.warn?'err-msg':'ok-msg'):'err-msg';m.style.color=r.ok&&r.warn?'var(--warn)':'';m.innerHTML=empty?'IPv4 or IPv6. Examples use documentation ranges.':r.ok?(ic(r.warn?'alert':'checkc','sm')+(r.warn||r.kind)):ic('xc','sm')+r.err;$('#ipAdd').disabled=!r.ok}
+});
+document.addEventListener('change',e=>{
+  const t=e.target,k=t.dataset.in;
+  if(t.hasAttribute('data-dirty'))S.dirty=true;
+  if(k==='loginAs')S.loginAs=t.value;
+  if(k==='memRole'){S.memRole=t.value;$('#memRows').innerHTML=memRows()}
+  if(k==='memState'){S.memState=t.value;$('#memRows').innerHTML=memRows()}
+  if(k==='ack'){const b=$('#'+t.dataset.target);if(b)b.disabled=!t.checked}
+  if(k==='role'){$('#roleExtra').innerHTML=roleExtra(t.value);S.dirty=true}
+  if(k==='permProject'){const sw=()=>{S.draft=null;S.dirty=false;S.permProject=t.value;render()};if(diffs().length){const prev=S.permProject;t.value=prev;confirmDlg({tone:'warn',icon:'alert',title:'Discard unsaved changes?',body:`Changes in ${prev} haven't been applied.`,confirm:'Discard changes',danger:true,cancel:'Keep editing',onConfirm:()=>{t.value=t.options[[...t.options].findIndex(o=>o.value!==prev)].value;S.draft=null;S.dirty=false;S.permProject=PROJECTS.find(p=>p!==prev);render()}})}else sw()}
+  if(t.dataset.perm){const [sc,bk]=t.dataset.perm.split('|');const d=ensureDraft();if(t.checked)d.p[sc].add(bk);else d.p[sc].delete(bk);if(sc==='project'&&t.checked)ENVS.forEach(en=>d.p[en].delete(bk));render()}
+  if(t.dataset.af){const st=S.audit[t.dataset.scope];if(t.value)st.f[t.dataset.af]=t.value;else delete st.f[t.dataset.af];st.page=0;render()}
+});
+document.addEventListener('submit',e=>{const f=e.target.dataset.form;if(!f)return;e.preventDefault();FORMS[f]&&FORMS[f](e.target)});
+function otpCheck(t){const g=t.closest('.otp');const full=$$('[data-otp]',g).every(i=>i.value);const b=$('#totpGo');if(b)b.disabled=!full}
+document.addEventListener('paste',e=>{const t=e.target;if(!t.matches||!t.matches('[data-otp]'))return;const d=(e.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,6);if(!d)return;e.preventDefault();const ins=$$('[data-otp]',t.closest('.otp'));ins.forEach((i,k)=>i.value=d[k]||'');(ins[Math.min(d.length,5)]).focus();otpCheck(t)});
+function pwCheck(){const a=$('#np').value,b=$('#cp').value;const rules=[[a.length>=12,'At least 12 characters'],[!!a&&a.toLowerCase()!==S.onbUser&&!a.toLowerCase().includes(S.onbUser),'Doesn\'t contain your username'],[/[a-z]/i.test(a)&&/\d|[^a-z]/i.test(a),'Mixes letters with numbers or symbols'],[!!a&&a===b,'Both entries match']];
+  $('#pwRules').innerHTML=rules.map(([ok,t])=>`<li class="${ok?'ok':''}">${ic(ok?'checkc':'info','xs')}${t}</li>`).join('')+'<li>'+ic('info','xs')+'Must differ from the temporary password (checked by the server)</li>';
+  $('#pwGo').disabled=!rules.every(r=>r[0])}
+function slugCheck(i){const ok=/^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$/.test(i.value);const h=$('[data-h="oi"]');i.setAttribute('aria-invalid',String(!!i.value&&!ok));h.className=!i.value||ok?'hint':'err-msg';h.innerHTML=!i.value||ok?'Lowercase letters, numbers and hyphens, 3–40 characters. Permanent.':ic('xc','sm')+'Use 3–40 lowercase letters, numbers or hyphens; no hyphen at the start or end.';return ok}
+function unameCheck(i){const ok=/^[a-z0-9](?:[a-z0-9._-]{1,30})[a-z0-9]$/.test(i.value);const taken=MEMBERS.some(m=>m.u===i.value);const h=$('[data-h="'+i.id+'"]');const bad=!!i.value&&(!ok||taken);i.setAttribute('aria-invalid',String(bad));h.className=bad?'err-msg':'hint';h.innerHTML=!bad?'Used to sign in. Lowercase letters, numbers, dots, hyphens.':ic('xc','sm')+(taken?'This username is already used in this organization.':'Use 3–32 lowercase letters, numbers, dots, hyphens or underscores.');return !!i.value&&ok&&!taken}
+function req(id){const i=$('#'+id),bad=!i.value.trim();i.setAttribute('aria-invalid',String(bad));const e=$(`[data-e="${id}"]`);if(e)e.hidden=!bad;return !bad}
+const FORMS={
+  login(f){const u=$('#lu'),p=$('#lp');const okU=!!u.value.trim(),okP=!!p.value;$('#lu-e').hidden=okU;$('#lp-e').hidden=okP;u.setAttribute('aria-invalid',String(!okU));p.setAttribute('aria-invalid',String(!okP));if(!okU)return u.focus();if(!okP)return p.focus();
+    S.useRecovery=false;if(S.loginPath==='first'){S.onbUser=u.value.trim().toLowerCase();go('onb-qr')}else if(S.loginPath==='suspended')go('suspended');else if(S.loginPath==='ipdenied')go('denied');else go('totp')},
+  totp(){signIn(S.loginAs)},
+  'onb-verify'(){go('onb-password')},
+  'onb-password'(){go('onb-recovery')},
+  'org-new'(){const a=req('on'),b=slugCheck($('#oi'))||(!$('#oi').value&&($('#oi').setAttribute('aria-invalid','true'),$('[data-h="oi"]').className='err-msg',false)),c=unameCheck($('#au'))||(!$('#au').value&&($('#au').setAttribute('aria-invalid','true'),$('[data-h="au"]').className='err-msg',false)),d=req('ad');
+    if(!(a&&b&&c&&d)){const first=$('[aria-invalid="true"]',root);first&&first.focus();return}
+    const v={name:$('#on').value.trim(),id:$('#oi').value,u:$('#au').value,n:$('#ad').value.trim()};
+    confirmDlg({icon:'org',title:'Create this organization?',extra:`<dl class="kv inset" style="padding:4px 12px"><dt>Organization</dt><dd>${esc(v.name)}</dd><dt>Identifier</dt><dd class="mono">${esc(v.id)}</dd><dt>Initial admin</dt><dd><span class="mono">${esc(v.u)}</span> · ${esc(v.n)}</dd></dl>`,
+      conseq:[['p','Creates the organization and one Organization Admin in Pending activation'],['p','Shows a one-time temporary password for you to share'],['p','The identifier can\'t be changed later'],['p','Recorded in Platform Audit as Organization created']],confirm:'Create organization',onConfirm:()=>{S.dirty=false;S.created=v;render(true)}})},
+  'member-new'(){const a=unameCheck($('#mu'))||(!$('#mu').value&&($('#mu').setAttribute('aria-invalid','true'),$('[data-h="mu"]').className='err-msg',false)),b=req('md');if(!(a&&b)){const first=$('[aria-invalid="true"]',root);first&&first.focus();return}
+    const role=$('input[name="role"]:checked').value;const v={u:$('#mu').value,n:$('#md').value.trim(),role};const admin=role==='Organization Admin';
+    confirmDlg({tone:admin?'warn':'',icon:admin?'shield':'user-plus',title:`Create ${admin?'Organization Admin':'developer'} ${esc(v.u)}?`,extra:`<dl class="kv inset" style="padding:4px 12px"><dt>Username</dt><dd class="mono">${esc(v.u)}</dd><dt>Display name</dt><dd>${esc(v.n)}</dd><dt>Role</dt><dd>${role}</dd></dl>`,
+      conseq:admin?[['p','Gets full administration of Example Organization'],['p','Can grant production write access to developers'],['p','Shows a one-time temporary password for you to share']]:[['p','Gets only the bundles you selected, in DEV/UAT'],['p','Shows a one-time temporary password for you to share'],['p','Recorded in Security Audit as User created']],
+      ack:admin?'I intend to create another Organization Admin.':null,confirm:'Create member',onConfirm:()=>{S.dirty=false;S.newMember=v;render(true)}})},
+  'ip-add'(){const i=$('#ipv'),r=validIP(i.value,IPS[S.ipU]);if(!r.ok)return i.focus();const lbl=$('#ipl').value.trim();
+    confirmDlg({tone:r.warn?'warn':'',icon:'globe',title:`Add ${esc(i.value.trim())} for ${S.ipU}?`,body:r.kind+(lbl?` · “${esc(lbl)}”`:''),conseq:[...(r.warn?[['y',r.warn]]:[]),[(IPS[S.ipU]||[]).length?'p':'y',(IPS[S.ipU]||[]).length?'Adds to the existing rules':'This is the first rule: sign-ins from any other address will be rejected'],['p','Enforced by the server on new sign-ins and requests'],['p','Recorded in Security Audit as IP allowlist changed']],confirm:'Add rule',danger:!!r.warn,onConfirm:()=>{toast('Rule added',`${i.value.trim()} allowed for ${S.ipU}.`);i.value='';$('#ipl').value='';$('#ipAdd').disabled=true;$('#ipv-m').className='hint';$('#ipv-m').textContent='IPv4 or IPv6. Examples use documentation ranges.'}})}
+};
+
+/* ---------------- Prototype controls ---------------- */
+const pScreen=$('#pScreen');
+const GROUPS=[['Authentication',['login','totp','onb-qr','onb-verify','onb-password','onb-recovery','onb-done','expired','suspended','denied']],['Platform Super Admin',['sa-overview','sa-orgs','sa-org-new','sa-org','sa-audit','sa-settings']],['Organization Admin',['oa-overview','oa-members','oa-member-new','oa-member','oa-perms','oa-ip','oa-audit','oa-settings']],['Developer',['dev-overview','dev-modules','account']]];
+pScreen.innerHTML=GROUPS.map(([g,l])=>`<optgroup label="${g}">${l.map(k=>`<option value="${k}">${R[k].t}</option>`).join('')}</optgroup>`).join('');
+pScreen.addEventListener('change',()=>{const k=pScreen.value,a=R[k].a;S.dirty=false;
+  if(a==='auth'){S.persona='signedout';$('#pPersona').value='signedout'}
+  else if(a!=='any'&&a!==S.persona){S.persona=a;$('#pPersona').value=a;S.sessLeft=Math.max(S.sessLeft,600)}
+  else if(S.persona==='signedout'){S.persona='dev';$('#pPersona').value='dev'}
+  go(k,{force:true})});
+$('#pPersona').addEventListener('change',e=>{const v=e.target.value;S.dirty=false;if(v==='signedout')signOut();else signIn(v)});
+function setSim(v){S.sim=v;$$('#pSim button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sim===v)));render()}
+$('#pSim').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSim(b.dataset.sim)});
+$('#pSession').addEventListener('change',e=>{const v=e.target.value;e.target.value='';
+  if(v==='warn'){if(S.persona==='signedout')signIn('oa');S.sessLeft=300;updateSession();toast('Jumped to 5 min left','The warning banner appears in the workspace.','info',false)}
+  if(v==='idle'){if(S.persona==='signedout')signIn('oa');let left=120;
+    confirmDlg({tone:'warn',icon:'pause',title:'Are you still there?',body:'You\'ve been inactive for 28 minutes. You\'ll be signed out in <b id="idleLeft">2 min</b>.',extra:'<p class="hint">Staying signed in confirms activity with the server. It doesn\'t extend the 120-minute limit.</p>',confirm:'Stay signed in',cancel:'Sign out',
+      onOpen:(d)=>{clearInterval(S.idleTimer);S.idleTimer=setInterval(()=>{left--;const n=$('#idleLeft');if(n)n.textContent=minLeft(left);if(left<=0){clearInterval(S.idleTimer);expire('idle')}},1000);d.addEventListener('close',function h(){clearInterval(S.idleTimer);d.removeEventListener('close',h);if(d.returnValue==='cancel'){signOut()}},{once:true})},
+      onConfirm:()=>{clearInterval(S.idleTimer);toast('Still signed in',minLeft(S.sessLeft)+' left in this session.','info')}})}
+  if(v==='expire'){if(S.persona==='signedout')signIn('oa');expire('absolute')}
+  if(v==='denied'){S.persona='dev';$('#pPersona').value='dev';go('oa-members',{force:true})}
+  if(v==='suspended'){signOut('suspended')}
+});
+$$('[data-theme-set]').forEach(b=>b.addEventListener('click',()=>{document.documentElement.dataset.theme=b.dataset.themeSet;$$('[data-theme-set]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
+window.addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(R[k]&&k!==S.route)pScreen.value=k,pScreen.dispatchEvent(new Event('change'))});
+window.addEventListener('resize',closePop);window.addEventListener('scroll',closePop,true);
+
+/* ---------------- Boot ---------------- */
+const start=location.hash.slice(1);
+if(R[start]){pScreen.value=start;pScreen.dispatchEvent(new Event('change'))}else render();
+})();
+</script>
+</body>
+</html>

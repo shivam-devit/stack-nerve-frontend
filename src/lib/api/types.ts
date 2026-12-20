@@ -1,0 +1,41 @@
+import type { components } from "./schema";
+
+type Schemas = components["schemas"];
+
+export type Problem = Schemas["Problem"];
+export type Role = Schemas["Role"];
+export type OrganizationRole = Schemas["OrganizationRole"];
+export type UserStatus = Schemas["UserStatus"];
+export type Permission = Schemas["Permission"];
+export type Bundle = Schemas["Bundle"];
+export type FlowStepResponse = Schemas["FlowStepResponse"];
+export type NextStepResponse = Schemas["NextStepResponse"];
+export type TotpEnrollment = Schemas["TotpEnrollment"];
+export type LoginResult = Schemas["LoginResult"];
+export type CurrentSession = Schemas["CurrentSession"];
+export type SessionUser = Schemas["SessionUser"];
+export type SessionSummary = Schemas["SessionSummary"];
+export type PermissionCatalog = Schemas["PermissionCatalog"];
+export type CreateOrganizationRequest = Schemas["CreateOrganizationRequest"];
+export type Organization = Schemas["Organization"];
+export type OrganizationSummary = Schemas["OrganizationSummary"];
+export type OrganizationPage = Schemas["OrganizationPage"];
+export type OrganizationCreated = Schemas["OrganizationCreated"];
+export type TemporaryCredential = Schemas["TemporaryCredential"];
+export type Member = Schemas["Member"];
+export type MemberPage = Schemas["MemberPage"];
+export type CreateMemberRequest = Schemas["CreateMemberRequest"];
+export type MemberCreated = Schemas["MemberCreated"];
+export type IpAllowlist = Schemas["IpAllowlist"];
+export type Grant = Schemas["Grant"];
+export type CreateGrantRequest = Schemas["CreateGrantRequest"];
+export type SecurityAction = Schemas["SecurityAction"];
+export type SecurityEvent = Schemas["SecurityEvent"];
+export type SecurityEventPage = Schemas["SecurityEventPage"];
+export type ActivityCategory = Schemas["ActivityCategory"];
+export type ActivityEvent = Schemas["ActivityEvent"];
+export type ActivityEventPage = Schemas["ActivityEventPage"];
+export type AuditOutcome = SecurityEvent["outcome"];
+
+export type GrantList = { items: Grant[] };
+export type SessionList = { items: SessionSummary[] };

@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StackNerve — Phase 2 preview: Admin, Organization &amp; Audit</title>
+<style>
+/* ======================================================================
+   StackNerve Phase 2 frontend preview: admin, organization and audit
+   (Stage A, pending approval). Tokens and components reuse the approved
+   phase-2-admin-auth-preview.html. No backend, no requests, no storage.
+   ====================================================================== */
+:root{
+  --font:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  --fs-11:11px;--fs-12:12px;--fs-13:13px;--fs-14:14px;--fs-16:16px;--fs-18:18px;--fs-20:20px;--fs-24:24px;--fs-28:28px;
+  --r-xs:4px;--r-sm:6px;--r-md:8px;--r-lg:12px;--r-xl:16px;--r-full:999px;
+  --h-sm:28px;--h-md:34px;--h-lg:40px;--row:40px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+[data-theme="light"]{
+  color-scheme:light;
+  --canvas:#F4F5F7;--surface:#FFFFFF;--panel:#F8F9FB;--sunken:#F1F3F6;--hover:#F2F4F7;--selected:#EDF1FF;
+  --border:#E4E7EC;--border-subtle:#EEF0F3;--border-strong:#8992A3;
+  --text:#0D1321;--text-2:#475266;--text-3:#5D6779;
+  --brand:#2F55E4;--brand-hover:#2445C2;--brand-subtle:#EDF1FF;--brand-text:#2445C2;--brand-ring:rgba(47,85,228,.30);
+  --ai:#6A35D9;--ai-text:#5B2BC4;--ai-subtle:#F3EEFF;--ai-border:#DCCDFF;
+  --ok:#0B7A55;--ok-bg:#E6F6EF;--ok-border:#B5E3CF;
+  --warn:#A8480A;--warn-bg:#FEF3E6;--warn-border:#F5CC9C;
+  --err:#C4271C;--err-bg:#FDECEA;--err-border:#F4B8B2;--err-solid:#D02B20;
+  --plat:#0D1321;--plat-text:#FFFFFF;
+  --sh-xs:0 1px 2px rgba(13,19,33,.05);
+  --sh-sm:0 1px 2px rgba(13,19,33,.05),0 1px 3px rgba(13,19,33,.06);
+  --sh-md:0 4px 12px rgba(13,19,33,.07),0 1px 3px rgba(13,19,33,.05);
+  --sh-lg:0 20px 48px rgba(13,19,33,.16),0 4px 12px rgba(13,19,33,.06);
+  --skel-a:#ECEFF3;--skel-b:#F6F7F9;--scrim:rgba(13,19,33,.40);
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --canvas:#0B0E14;--surface:#121721;--panel:#171D29;--sunken:#0F131B;--hover:#1A2130;--selected:#1B2645;
+  --border:#232A37;--border-subtle:#1C2230;--border-strong:#5D687D;
+  --text:#E9EDF4;--text-2:#AAB3C4;--text-3:#8B95A8;
+  --brand:#3C61F0;--brand-hover:#5274FF;--brand-subtle:#1B2645;--brand-text:#8FA6FF;--brand-ring:rgba(124,149,255,.40);
+  --ai:#7C4DFF;--ai-text:#B79CFF;--ai-subtle:#221A3D;--ai-border:#3E2F70;
+  --ok:#4FD3A0;--ok-bg:#0F2A22;--ok-border:#1E4D3D;
+  --warn:#FFB86B;--warn-bg:#2E2010;--warn-border:#5A3D1A;
+  --err:#FF8A80;--err-bg:#341615;--err-border:#5E2622;--err-solid:#D02B20;
+  --plat:#E9EDF4;--plat-text:#0B0E14;
+  --sh-xs:0 1px 2px rgba(0,0,0,.4);--sh-sm:0 1px 3px rgba(0,0,0,.45);--sh-md:0 6px 16px rgba(0,0,0,.45);--sh-lg:0 24px 56px rgba(0,0,0,.6);
+  --skel-a:#1A2030;--skel-b:#222A3B;--scrim:rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);font-size:var(--fs-14);line-height:1.5;color:var(--text);background:var(--canvas);-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+h1,h2,h3,h4,p{margin:0}
+h1{font-size:var(--fs-24);font-weight:650;letter-spacing:-.02em;line-height:1.25}
+h2{font-size:var(--fs-18);font-weight:600;letter-spacing:-.01em}
+h3{font-size:var(--fs-14);font-weight:600}
+a{color:var(--brand-text)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:var(--r-sm)}
+.mono{font-family:var(--mono);font-size:12.5px;font-variant-ligatures:none}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--text-3)}.sec{color:var(--text-2)}
+.eyebrow{font-size:var(--fs-11);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+[hidden]{display:none!important}
+h1[tabindex="-1"]:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+svg.i.xs{width:12px;height:12px}svg.i.sm{width:14px;height:14px}svg.i.lg{width:20px;height:20px}svg.i.xl{width:24px;height:24px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:16px}
+.grow{flex:1;min-width:0}
+.g{display:grid;gap:16px}.g>*{min-width:0}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* ---------- Primitives ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--h-md);padding:0 12px;border-radius:var(--r-md);font-size:var(--fs-13);font-weight:550;border:1px solid transparent;cursor:pointer;white-space:nowrap;transition:background .15s var(--ease),border-color .15s,box-shadow .15s;text-decoration:none;user-select:none}
+.btn-primary{background:var(--brand);color:#fff;box-shadow:var(--sh-xs),inset 0 1px 0 rgba(255,255,255,.14)}
+.btn-primary:hover{background:var(--brand-hover)}
+.btn-secondary{background:var(--surface);border-color:var(--border);color:var(--text);box-shadow:var(--sh-xs)}
+.btn-secondary:hover{background:var(--hover);border-color:var(--border-strong)}
+.btn-ghost{background:transparent;color:var(--text-2)}
+.btn-ghost:hover{background:var(--hover);color:var(--text)}
+.btn-danger{background:var(--err-solid);color:#fff}
+.btn-danger:hover{filter:brightness(.92)}
+.btn-danger-soft{background:var(--err-bg);color:var(--err);border-color:var(--err-border)}
+.btn-sm{height:var(--h-sm);padding:0 10px;font-size:var(--fs-12);border-radius:var(--r-sm)}
+.btn-lg{height:var(--h-lg);padding:0 16px;font-size:var(--fs-14)}
+.btn-block{width:100%}
+.btn-icon{width:var(--h-md);padding:0}.btn-icon.btn-sm{width:var(--h-sm)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+.kbd{font-family:var(--mono);font-size:10.5px;line-height:16px;padding:0 5px;border-radius:4px;border:1px solid var(--border);background:var(--surface);color:var(--text-3)}
+.badge{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:var(--r-full);font-size:var(--fs-12);font-weight:550;white-space:nowrap;border:1px solid transparent}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-border)}
+.b-warn{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-border)}
+.b-err{color:var(--err);background:var(--err-bg);border-color:var(--err-border)}
+.b-info{color:var(--brand-text);background:var(--brand-subtle);border-color:color-mix(in srgb,var(--brand) 25%,transparent)}
+.b-neutral{color:var(--text-2);background:var(--sunken);border-color:var(--border)}
+.b-plat{color:var(--plat-text);background:var(--plat);border-color:var(--plat)}
+.b-proto{color:var(--ai-text);background:var(--ai-subtle);border-color:var(--ai-border);border-style:dashed}
+.env{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;font-size:11px;font-weight:700;letter-spacing:.04em;font-family:var(--mono);border:1px solid}
+.env-DEV{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-border)}
+.env-UAT{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-border)}
+.env-PROD{color:var(--err);background:var(--err-bg);border-color:var(--err-border)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-xs)}
+.card-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.card-b{padding:16px}
+.inset{background:var(--panel);border:1px solid var(--border-subtle);border-radius:var(--r-md)}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label,.lbl{font-size:var(--fs-13);font-weight:550}
+.req{color:var(--err);margin-left:2px}
+.hint{font-size:var(--fs-12);color:var(--text-3)}
+.err-msg{font-size:var(--fs-12);color:var(--err);font-weight:500;display:flex;gap:5px;align-items:center}
+.ok-msg{font-size:var(--fs-12);color:var(--ok);font-weight:500;display:flex;gap:5px;align-items:center}
+.input,.select,textarea.input{height:var(--h-md);width:100%;border:1px solid var(--border-strong);border-radius:var(--r-md);padding:0 10px;font:inherit;font-size:var(--fs-13);color:var(--text);background:var(--surface);transition:border-color .15s,box-shadow .15s}
+.input-lg{height:var(--h-lg);font-size:var(--fs-14)}
+.input::placeholder{color:var(--text-3)}
+.input:focus,.select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-ring)}
+.input[aria-invalid="true"]{border-color:var(--err);box-shadow:0 0 0 3px color-mix(in srgb,var(--err) 16%,transparent)}
+.input[disabled],.input[readonly]{background:var(--sunken);color:var(--text-2);border-color:var(--border)}
+.select{appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238992A3' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+.input-wrap{position:relative;display:flex;align-items:center}
+.input-wrap>svg{position:absolute;left:10px;color:var(--text-3);pointer-events:none}
+.input-wrap .input{padding-left:32px}
+.input-wrap .suffix{position:absolute;right:4px}
+.seg{display:inline-flex;padding:2px;border-radius:var(--r-md);background:var(--sunken);border:1px solid var(--border);gap:2px}
+.seg button{height:26px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--text-2);font-size:var(--fs-12);font-weight:550;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:var(--sh-sm)}
+.check{appearance:none;width:16px;height:16px;border-radius:4px;border:1.5px solid var(--border-strong);background:var(--surface);display:inline-grid;place-items:center;margin:0;cursor:pointer;flex:none}
+.check:checked{background:var(--brand);border-color:var(--brand);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 8.5 2.5 2.5L12 5.5'/%3E%3C/svg%3E")}
+.check:disabled{opacity:.45;cursor:not-allowed}
+.check:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.check-row{display:flex;gap:10px;align-items:flex-start;font-size:var(--fs-13);cursor:pointer}
+.check-row .check{margin-top:2px}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.tabs button{position:relative;height:40px;padding:0 2px;border:0;background:none;color:var(--text-3);font-weight:550;font-size:var(--fs-13);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected="true"]{color:var(--text)}
+.tabs button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--brand)}
+.count{font-size:var(--fs-11);font-weight:600;padding:0 6px;border-radius:var(--r-full);background:var(--sunken);color:var(--text-2);line-height:18px}
+.alert{display:flex;gap:10px;padding:10px 12px;border-radius:var(--r-md);border:1px solid;font-size:var(--fs-13);align-items:flex-start}
+.alert>svg{margin-top:2px}
+.alert b{display:block;font-weight:600}
+.alert p{color:var(--text-2)}
+.a-ok{background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok)}
+.a-warn{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn)}
+.a-err{background:var(--err-bg);border-color:var(--err-border);color:var(--err)}
+.a-info{background:var(--brand-subtle);border-color:color-mix(in srgb,var(--brand) 25%,transparent);color:var(--brand-text)}
+.a-neutral{background:var(--panel);border-color:var(--border);color:var(--text-2)}
+.a-proto{background:var(--ai-subtle);border-color:var(--ai-border);border-style:dashed;color:var(--ai-text)}
+.skel{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--skel-a) 25%,var(--skel-b) 50%,var(--skel-a) 75%);background-size:200% 100%;animation:sk 1.4s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;animation:rot .8s linear infinite;flex:none}
+@keyframes rot{to{transform:rotate(360deg)}}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:40px 20px}
+.empty .art{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--border);box-shadow:0 0 0 6px var(--panel);color:var(--text-3);margin-bottom:8px}
+.empty.err .art{color:var(--err);background:var(--err-bg);border-color:var(--err-border);box-shadow:0 0 0 6px var(--err-bg)}
+.empty p{color:var(--text-2);font-size:var(--fs-13);max-width:380px}
+.kv{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,1fr);gap:0;font-size:var(--fs-13)}
+.kv dt{color:var(--text-3);padding:8px 0;border-bottom:1px solid var(--border-subtle)}
+.kv dd{margin:0;padding:8px 0;border-bottom:1px solid var(--border-subtle);overflow-wrap:anywhere}
+.kv>:nth-last-child(-n+2){border-bottom:0}
+
+/* ---------- Prototype control bar ---------- */
+.proto{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;background:#141A26;color:#C9D2E0;font-size:12px;border-bottom:2px dashed #6A35D9}
+.proto .ptag{display:inline-flex;align-items:center;gap:6px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11px;color:#D3B8FF}
+.proto label{display:inline-flex;align-items:center;gap:6px}
+.proto select,.proto button{height:28px;border-radius:6px;border:1px solid #3A4458;background:#1E2535;color:#E9EDF4;font-size:12px;padding:0 8px;cursor:pointer}
+.proto select:focus-visible,.proto button:focus-visible{outline:2px solid #B79CFF;outline-offset:1px}
+.proto button[aria-pressed="true"]{background:#3C2B6E;border-color:#7C4DFF}
+.proto .grp{display:inline-flex;gap:2px}
+.proto .sp{flex:1}
+.proto .note{color:#8B95A8}
+
+/* ---------- Auth layout ---------- */
+.auth{min-height:calc(100vh - 46px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.auth-art{position:relative;overflow:hidden;background:radial-gradient(1200px 600px at 10% 0%,#2F55E4 0%,transparent 55%),radial-gradient(900px 500px at 100% 100%,#6A35D9 0%,transparent 55%),#0B1020;color:#E9EDF4;padding:48px;display:flex;flex-direction:column}
+.auth-art::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:32px 32px;mask-image:linear-gradient(180deg,#000 0,transparent 85%);pointer-events:none}
+.auth-art>*{position:relative;z-index:1}
+.auth-art h2{font-size:34px;line-height:1.15;letter-spacing:-.025em;font-weight:650;margin-top:auto;max-width:440px}
+.auth-art p{color:#AFC0DA;margin-top:12px;max-width:420px}
+.auth-art ul{list-style:none;padding:0;margin:28px 0 0;display:flex;flex-direction:column;gap:12px}
+.auth-art li{display:flex;gap:10px;align-items:center;color:#D6DEEB;font-size:13px}
+.auth-art li span{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+.auth-art .foot{margin-top:40px;font-size:12px;color:#8796B4}
+.auth-main{display:flex;align-items:center;justify-content:center;padding:40px 24px;background:var(--surface)}
+.auth-card{width:100%;max-width:420px;display:flex;flex-direction:column;gap:20px}
+.auth-card .head{display:flex;flex-direction:column;gap:6px}
+.auth-card .head p{color:var(--text-2)}
+.auth-icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--brand-subtle);color:var(--brand-text);border:1px solid color-mix(in srgb,var(--brand) 25%,transparent);margin-bottom:6px}
+.auth-icon.err{background:var(--err-bg);color:var(--err);border-color:var(--err-border)}
+.auth-icon.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-border)}
+.auth-icon.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-border)}
+.logo{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(140deg,#2F55E4 0%,#6A35D9 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px rgba(47,85,228,.35);color:#fff;flex:none}
+.logo svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.wordmark{font-weight:700;font-size:15px;letter-spacing:-.02em}
+.otp{display:flex;gap:8px;justify-content:space-between}
+.otp input{width:100%;max-width:52px;height:56px;text-align:center;font-family:var(--mono);font-size:22px;font-weight:600;border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--surface);color:var(--text)}
+.otp input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-ring)}
+.otp .gap{width:8px;flex:none}
+.otp.bad input{border-color:var(--err)}
+.stepper{display:flex;gap:6px;align-items:center}
+.stepper .st{flex:1;display:flex;flex-direction:column;gap:6px}
+.stepper .bar{height:4px;border-radius:4px;background:var(--border)}
+.stepper .st.done .bar,.stepper .st.cur .bar{background:var(--brand)}
+.stepper .st span{font-size:11px;font-weight:600;color:var(--text-3)}
+.stepper .st.cur span{color:var(--brand-text)}
+.qr-wrap{display:flex;gap:16px;align-items:center;padding:16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--panel)}
+.qr{width:148px;height:148px;background:#fff;border-radius:10px;padding:8px;border:1px solid var(--border);flex:none;position:relative}
+.qr .lab{position:absolute;inset:auto 0 -22px 0;text-align:center;font-size:10px;color:var(--text-3)}
+.secret-key{font-family:var(--mono);font-size:13px;letter-spacing:.08em;padding:6px 8px;border-radius:6px;background:var(--surface);border:1px dashed var(--border-strong);word-break:break-all}
+.rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:var(--fs-12)}
+.rules li{display:flex;gap:6px;align-items:center;color:var(--text-3)}
+.rules li.ok{color:var(--ok)}
+.codes{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:12px;border-radius:var(--r-lg);background:var(--panel);border:1px solid var(--border)}
+.codes span{font-family:var(--mono);font-size:13px;padding:6px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--border-subtle);text-align:center;letter-spacing:.06em}
+
+/* ---------- App shell ---------- */
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:calc(100vh - 46px)}
+.side{display:flex;flex-direction:column;gap:14px;padding:14px 12px;position:sticky;top:46px;height:calc(100vh - 46px);overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 6px}
+.scope{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--border);box-shadow:var(--sh-xs)}
+.scope .av{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.scope .t{font-weight:600;font-size:var(--fs-13);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scope .s{font-size:var(--fs-11);color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scope.platform{background:var(--plat);border-color:var(--plat);color:var(--plat-text)}
+.scope.platform .s{color:color-mix(in srgb,var(--plat-text) 70%,transparent)}
+.navg{display:flex;flex-direction:column;gap:1px}
+.navg .eyebrow{padding:0 8px 4px}
+.nl{display:flex;align-items:center;gap:10px;height:34px;padding:0 8px;border-radius:var(--r-md);color:var(--text-2);text-decoration:none;font-weight:500;font-size:var(--fs-13);border:1px solid transparent;background:none;width:100%;cursor:pointer;text-align:left}
+.nl:hover{background:var(--hover);color:var(--text)}
+.nl[aria-current="page"]{background:var(--surface);color:var(--text);border-color:var(--border);box-shadow:var(--sh-xs);font-weight:600}
+.nl[aria-current="page"] svg{color:var(--brand-text)}
+.nl .count{margin-left:auto}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.sess{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--border-subtle);font-size:var(--fs-12);color:var(--text-2)}
+.sess b{color:var(--text);font-weight:600}
+.sess.low{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn)}
+.sess.low b{color:var(--warn)}
+.meter{height:4px;border-radius:4px;background:var(--border);overflow:hidden;margin-top:4px}
+.meter i{display:block;height:100%;background:var(--brand);border-radius:4px;transition:width 1s linear}
+.sess.low .meter i{background:var(--warn)}
+.user{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--r-md);border:0;background:none;cursor:pointer;width:100%;text-align:left}
+.user:hover{background:var(--hover)}
+.uav{width:28px;height:28px;border-radius:50%;background:linear-gradient(140deg,#3C4A66,#1B2333);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;flex:none}
+.main{min-width:0;margin:8px 8px 8px 0;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--sh-sm);display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;min-height:54px;padding:0 20px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.crumbs{display:flex;align-items:center;gap:6px;font-size:var(--fs-13);color:var(--text-3);min-width:0;flex-wrap:wrap}
+.crumbs button{border:0;background:none;padding:2px 4px;border-radius:4px;color:var(--text-2);cursor:pointer;font-size:var(--fs-13)}
+.crumbs button:hover{background:var(--hover);color:var(--text)}
+.crumbs .cur{color:var(--text);font-weight:600}
+.crumbs .sl{color:var(--border-strong)}
+.top .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.scope-strip{display:flex;align-items:center;gap:8px;padding:8px 20px;font-size:var(--fs-12);border-bottom:1px solid var(--border);background:var(--panel);color:var(--text-2)}
+.scope-strip.platform{background:color-mix(in srgb,var(--plat) 6%,var(--surface))}
+.banner{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:var(--fs-13);border-bottom:1px solid}
+.banner .btn{margin-left:auto}
+.content{padding:24px 24px 40px;display:flex;flex-direction:column;gap:20px;max-width:1280px;width:100%}
+.page-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.page-h p{color:var(--text-2);margin-top:4px;max-width:720px}
+.metric{padding:16px;display:flex;flex-direction:column;gap:6px}
+.metric .k{font-size:var(--fs-12);color:var(--text-3);font-weight:550;display:flex;align-items:center;gap:6px}
+.metric .v{font-size:var(--fs-24);font-weight:650;letter-spacing:-.02em}
+.metric .v.na{color:var(--text-3);font-size:var(--fs-20)}
+
+/* ---------- Tables ---------- */
+.toolbar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.toolbar .input-wrap{width:260px;max-width:100%}
+.tw{overflow-x:auto;position:relative}
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-13)}
+.t th{text-align:left;font-size:var(--fs-12);font-weight:600;color:var(--text-2);background:var(--panel);height:36px;padding:0 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+.t td{height:var(--row);padding:8px 14px;border-bottom:1px solid var(--border-subtle);vertical-align:middle;white-space:nowrap}
+.t tbody tr:last-child td{border-bottom:0}
+.t tbody tr.click{cursor:pointer}
+.t tbody tr.click:hover td{background:var(--hover)}
+.t tbody tr.click:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.t .who{display:flex;align-items:center;gap:10px}
+.t .who .uav{width:26px;height:26px;font-size:10px}
+.t .who b{font-weight:600;display:block;line-height:1.2}
+.t .who small{color:var(--text-3);font-family:var(--mono);font-size:11.5px}
+.t .r{text-align:right}
+.pager{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--border);font-size:var(--fs-12);color:var(--text-3);flex-wrap:wrap}
+.pager .btns{margin-left:auto;display:flex;gap:6px}
+
+/* ---------- Permissions ---------- */
+.perm-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px}
+.plist{display:flex;flex-direction:column;padding:6px}
+.pitem{display:flex;align-items:center;gap:10px;padding:8px;border-radius:var(--r-md);border:0;background:none;width:100%;cursor:pointer;text-align:left}
+.pitem:hover{background:var(--hover)}
+.pitem[aria-current="true"]{background:var(--selected)}
+.pitem b{font-size:13px;font-weight:600;display:block;line-height:1.2}
+.pitem small{font-size:11px;color:var(--text-3)}
+table.mx{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-13)}
+.mx th,.mx td{padding:10px 12px;border-bottom:1px solid var(--border-subtle);text-align:center;vertical-align:middle}
+.mx th:first-child,.mx td:first-child{text-align:left}
+.mx thead th{background:var(--panel);font-size:var(--fs-12);color:var(--text-2);font-weight:600;border-bottom:1px solid var(--border)}
+.mx td .bn{font-weight:600;display:flex;align-items:center;gap:8px}
+.mx td .bd{font-size:var(--fs-12);color:var(--text-3);margin-top:2px;font-weight:400;white-space:normal}
+.mx td.changed{background:color-mix(in srgb,var(--warn-bg) 80%,transparent);box-shadow:inset 0 0 0 1.5px var(--warn)}
+.mx .inh{font-size:10.5px;color:var(--text-3);display:block;margin-top:3px}
+.mx .lockc{color:var(--text-3);display:inline-flex;gap:4px;align-items:center;font-size:11.5px}
+.prodcard{border:1.5px solid var(--err-border);border-radius:var(--r-lg);background:linear-gradient(180deg,var(--err-bg),var(--surface) 70%);padding:16px;display:flex;gap:14px;align-items:flex-start}
+.prodcard .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--err-solid);color:#fff;flex:none}
+.switch{position:relative;width:36px;height:20px;border-radius:var(--r-full);background:var(--border-strong);border:0;cursor:pointer;flex:none;transition:background .15s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s var(--ease)}
+.switch[aria-checked="true"]{background:var(--err-solid)}
+.switch.brand[aria-checked="true"]{background:var(--brand)}
+.switch[aria-checked="true"]::after{transform:translateX(16px)}
+.switch:disabled{opacity:.45;cursor:not-allowed}
+.dirtybar{position:sticky;bottom:12px;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:var(--r-lg);background:var(--plat);color:var(--plat-text);box-shadow:var(--sh-lg);font-size:var(--fs-13);z-index:5}
+.dirtybar .btn-ghost{color:inherit;opacity:.8}
+.dirtybar .btn-ghost:hover{background:rgba(127,127,127,.2);opacity:1}
+.role-card{padding:16px;display:flex;flex-direction:column;gap:10px}
+.role-card ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.role-card li{display:flex;gap:8px;align-items:flex-start;color:var(--text-2)}
+.role-card li svg{margin-top:2px}
+.role-card li.no{color:var(--text-3)}
+.choice{display:flex;gap:12px;padding:14px;border:1.5px solid var(--border);border-radius:var(--r-lg);cursor:pointer;background:var(--surface);align-items:flex-start}
+.choice:hover{border-color:var(--border-strong)}
+.choice:has(input:checked){border-color:var(--brand);background:var(--selected)}
+.choice input{margin-top:3px;accent-color:var(--brand)}
+.choice b{display:block;font-weight:600;font-size:13px}
+.choice span{font-size:12px;color:var(--text-2)}
+
+/* ---------- Credential panel ---------- */
+.cred{border:1.5px solid var(--warn-border);border-radius:var(--r-lg);overflow:hidden}
+.cred-h{display:flex;gap:10px;align-items:center;padding:12px 16px;background:var(--warn-bg);color:var(--warn);font-weight:600;font-size:13px}
+.cred-b{padding:16px;display:flex;flex-direction:column;gap:12px}
+.cred-val{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--border)}
+.cred-val .mono{font-size:15px;letter-spacing:.06em;flex:1;overflow-wrap:anywhere}
+
+/* ---------- Dialog & drawer ---------- */
+dialog.dlg{border:1px solid var(--border);padding:0;border-radius:var(--r-xl);background:var(--surface);color:var(--text);box-shadow:var(--sh-lg);width:min(520px,calc(100vw - 32px))}
+dialog::backdrop{background:var(--scrim);backdrop-filter:blur(2px)}
+dialog.dlg[open]{animation:pop .16s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+.dlg-b{padding:22px 22px 18px;display:flex;flex-direction:column;gap:14px}
+.dlg-h{display:flex;gap:14px}
+.dlg-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--brand-subtle);color:var(--brand-text);border:1px solid color-mix(in srgb,var(--brand) 25%,transparent)}
+.dlg-ic.err{background:var(--err-bg);color:var(--err);border-color:var(--err-border)}
+.dlg-ic.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-border)}
+.dlg-h p{color:var(--text-2);font-size:var(--fs-13);margin-top:3px}
+.conseq{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--border-subtle);font-size:var(--fs-13)}
+.conseq div{display:flex;gap:8px;align-items:flex-start;color:var(--text-2)}
+.conseq svg{margin-top:2px}
+.conseq .y{color:var(--err)}.conseq .n{color:var(--ok)}.conseq .p{color:var(--brand-text)}
+.dlg-f{display:flex;justify-content:flex-end;gap:8px;padding:12px 22px;border-top:1px solid var(--border);background:var(--panel);border-radius:0 0 var(--r-xl) var(--r-xl);flex-wrap:wrap}
+dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(520px,100vw);border:0;border-left:1px solid var(--border);padding:0;background:var(--surface);color:var(--text);box-shadow:var(--sh-lg)}
+dialog.drawer[open]{display:flex;flex-direction:column;animation:slide .2s var(--ease)}
+@keyframes slide{from{transform:translateX(24px);opacity:0}}
+.dr-h{display:flex;align-items:flex-start;gap:12px;padding:18px 20px;border-bottom:1px solid var(--border)}
+.dr-b{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:18px}
+.dr-sec h3{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-3);margin-bottom:4px}
+.redact{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:var(--r-md);border:1px dashed var(--border-strong);background:var(--panel);font-size:12px;color:var(--text-2)}
+.redact .chips{display:flex;flex-wrap:wrap;gap:6px}
+.redact .chips span{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:5px;background:var(--surface);border:1px solid var(--border);font-size:11.5px}
+.copyable{display:inline-flex;align-items:center;gap:6px}
+.menu{position:fixed;z-index:80;min-width:220px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-lg);padding:6px;font-size:var(--fs-13);display:none}
+.menu.open{display:block;animation:pop .14s var(--ease)}
+.menu .mi{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:0 10px;border-radius:var(--r-sm);border:0;background:none;color:var(--text);cursor:pointer;text-align:left;font-size:var(--fs-13)}
+.menu .mi:hover,.menu .mi:focus-visible{background:var(--hover);outline:none}
+.menu .mi.danger{color:var(--err)}
+.menu .mi.danger:hover{background:var(--err-bg)}
+.menu .mi[aria-disabled="true"]{color:var(--text-3);cursor:not-allowed}
+.menu .mi small{margin-left:auto;color:var(--text-3);font-size:11px}
+.menu hr{border:0;border-top:1px solid var(--border);margin:6px 0}
+.toasts{position:fixed;right:16px;bottom:16px;z-index:90;display:flex;flex-direction:column;gap:8px;max-width:min(400px,calc(100vw - 32px))}
+.toast{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--border);box-shadow:var(--sh-lg);font-size:13px;animation:pop .16s var(--ease)}
+.toast b{display:block;font-weight:600}
+.toast p{color:var(--text-2)}
+.toast .ti{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff}
+
+/* ---------- Audit ---------- */
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--border);align-items:flex-end}
+.filters .field{gap:4px}
+.filters .field label{font-size:11px;color:var(--text-3);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.filters .select,.filters .input{height:30px;font-size:12.5px;min-width:130px}
+.filters .input[type="date"]{min-width:140px}
+.chips-active{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--border-subtle);align-items:center;font-size:12px;color:var(--text-3)}
+.fchip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 4px 0 8px;border-radius:var(--r-full);background:var(--selected);color:var(--brand-text);font-size:12px;font-weight:550;border:0;cursor:pointer}
+.fchip:hover{filter:brightness(.96)}
+.evt{display:flex;align-items:center;gap:8px}
+.evt .ei{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--border);color:var(--text-2);flex:none}
+.evt b{font-weight:600}
+.out-ok{color:var(--ok);display:inline-flex;gap:5px;align-items:center;font-weight:550}
+.out-fail{color:var(--err);display:inline-flex;gap:5px;align-items:center;font-weight:550}
+.out-deny{color:var(--warn);display:inline-flex;gap:5px;align-items:center;font-weight:550}
+
+/* ---------- IP ---------- */
+.ip-add{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px;align-items:start;padding:16px;border-bottom:1px solid var(--border)}
+.ip-add .btn{margin-top:24px}
+
+/* ---------- Module cards ---------- */
+.mod{padding:16px;display:flex;flex-direction:column;gap:10px}
+.mod .mh{display:flex;align-items:center;gap:10px}
+.mod .mi2{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--brand-subtle);color:var(--brand-text);flex:none}
+.mod.off{background:var(--panel);border-style:dashed}
+.mod.off .mi2{background:var(--sunken);color:var(--text-3)}
+.mod.off h3{color:var(--text-2)}
+
+/* ---------- Responsive ---------- */
+.only-m{display:none!important}
+@media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.perm-layout{grid-template-columns:1fr}.plist{flex-direction:row;overflow-x:auto}.pitem{min-width:200px}}
+@media (max-width:900px){
+  .auth{grid-template-columns:minmax(0,1fr)}.auth-art{display:none}
+  .seg{flex-wrap:wrap}
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;inset:0 auto 0 0;top:0;width:280px;height:100vh;z-index:70;background:var(--canvas);border-right:1px solid var(--border);transform:translateX(-105%);transition:transform .2s var(--ease)}
+  .side.open{transform:none;box-shadow:var(--sh-lg)}
+  .main{margin:6px}
+  .only-m{display:inline-flex!important}
+  .top{padding:8px 12px}
+  .content{padding:16px 14px 32px}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .ip-add{grid-template-columns:1fr}.ip-add .btn{margin-top:0}
+  .proto{position:static}
+  .kv{grid-template-columns:1fr}.kv dt{border:0;padding-bottom:0}
+  .scope-strip,.banner{padding-left:14px;padding-right:14px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- Phase 2 admin/org/audit additions ---------- */
+.cnote{display:flex;flex-direction:column;gap:6px;padding:10px 14px;margin:0;border:1px dashed var(--ai-border);background:var(--ai-subtle);color:var(--ai-text);font-size:12px;border-radius:var(--r-md)}
+.cnote b{font-weight:650}
+.cnote code{font-family:var(--mono);font-size:11.5px;background:var(--surface);border:1px solid var(--ai-border);border-radius:4px;padding:0 4px;color:var(--text)}
+.cnote ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:2px;color:var(--text-2)}
+.cnote .gap{color:var(--warn);font-weight:600}
+.auth-card .cnote{margin-top:4px}
+.flowbar{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-3)}
+.flowbar .grow{height:3px;border-radius:3px;background:var(--border);overflow:hidden}
+.flowbar .grow i{display:block;height:100%;background:var(--brand)}
+.idref{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:12px;color:var(--text-2)}
+.idref button{border:0;background:none;color:var(--text-3);padding:2px;border-radius:4px;cursor:pointer;display:inline-flex}
+.idref button:hover{background:var(--hover);color:var(--text)}
+.gapcell{display:inline-flex;align-items:center;gap:6px}
+.gapcell .badge{height:18px;font-size:10.5px;padding:0 6px}
+.toggle-row{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--text-2)}
+.never{display:flex;flex-wrap:wrap;gap:6px}
+.never span{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:5px;background:var(--surface);border:1px solid var(--border);font-size:11.5px;color:var(--text-2);text-decoration:line-through;text-decoration-color:var(--text-3)}
+.phase3{border-style:dashed;background:var(--panel)}
+.phase3 .mi2{background:var(--sunken);color:var(--text-3)}
+.sesscard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sesscard .box{padding:12px;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--border-subtle)}
+.sesscard .box .k{font-size:12px;color:var(--text-3)}
+.sesscard .box .v{font-size:18px;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.sesscard .box.low{background:var(--warn-bg);border-color:var(--warn-border)}
+.sesscard .box.low .v{color:var(--warn)}
+.screens-legend{font-size:11px;color:#8B95A8}
+@media (max-width:900px){.sesscard{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.6"/><path d="M5 5.5v5.5c0 1.4 3.1 2.6 7 2.6"/><path d="M19 5.5V9"/><circle cx="17.5" cy="15.5" r="2"/><path d="M12 13.6V18c0 1.4 1.6 2.2 3.2 2.2h.8M17.5 17.5v3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-org" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></symbol>
+  <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/></symbol>
+  <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 10"/></symbol>
+  <symbol id="i-xc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-chevr" viewBox="0 0 24 24"><path d="m10 7 5 5-5 5"/></symbol>
+  <symbol id="i-chevl" viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></symbol>
+  <symbol id="i-schema" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/><path d="M10 6h4M6.5 9v6a3 3 0 0 0 3 3H14"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/></symbol>
+  <symbol id="i-unplug" viewBox="0 0 24 24"><path d="m19 5 3-3M2 22l3-3M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4zM12 6l6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L3 9M3 4v5h5M4 13a8 8 0 0 0 14.5 4.5L21 15M21 20v-5h-5"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></symbol>
+  <symbol id="i-login" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+</svg>
+
+<div class="proto" role="region" aria-label="Prototype controls (not part of the product)">
+  <span class="ptag"><svg class="i sm"><use href="#i-layers"/></svg>Prototype controls</span>
+  <label>Screen <select id="pScreen" aria-label="Jump to screen"></select></label>
+  <label>Data state
+    <span class="grp" id="pSim" role="group" aria-label="Simulated data state">
+      <button type="button" data-sim="normal" aria-pressed="true">Normal</button>
+      <button type="button" data-sim="loading" aria-pressed="false">Loading</button>
+      <button type="button" data-sim="empty" aria-pressed="false">Empty</button>
+      <button type="button" data-sim="error" aria-pressed="false">Error</button>
+    </span></label>
+  <label>Session
+    <select id="pSession" aria-label="Session simulation">
+      <option value="">Simulate…</option>
+      <option value="warn">5 min left of the 120-min limit</option>
+      <option value="idle">Idle warning (30-min idle timeout)</option>
+      <option value="exp-absolute">Expire: 120-min limit reached</option>
+      <option value="exp-idle">Expire: 30 min idle</option>
+      <option value="exp-revoked">Expire: signed out elsewhere / session limit</option>
+      <option value="forbidden">Open a page this role can't use (403)</option>
+      <option value="ipdenied">Request from a non-allowed IP (403 ip_not_allowed)</option>
+    </select></label>
+  <button type="button" id="pNotes" aria-pressed="false" title="Show which API operation feeds each screen and the contract gaps">Contract notes</button>
+  <span class="sp"></span>
+  <span class="note">No backend · no requests · no storage · illustrative data</span>
+  <span class="grp"><button type="button" data-theme-set="light" aria-pressed="true" aria-label="Light mode"><svg class="i xs"><use href="#i-sun"/></svg></button><button type="button" data-theme-set="dark" aria-pressed="false" aria-label="Dark mode"><svg class="i xs"><use href="#i-moon"/></svg></button></span>
+</div>
+
+<div id="root"></div>
+<dialog class="dlg" id="dlg"></dialog>
+<dialog class="drawer" id="drawer" aria-labelledby="drTitle"></dialog>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+/* ======================================================================
+   StackNerve Phase 2 frontend preview: admin, organization and audit.
+   Stage A (pending approval). No network, no storage, no real secrets.
+   Every field shown comes from stack-nerve-backend/api/openapi.yaml 0.2.0;
+   anything the contract does not provide is labelled "Contract gap".
+   ====================================================================== */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic=(n,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const root=$('#root'),dlg=$('#dlg'),drawer=$('#drawer');
+
+/* ---------------- Illustrative data (shapes follow the OpenAPI schemas) ---------------- */
+const U=n=>'0193f0c2-5a1e-7'+String(n).padStart(3,'0')+'-8000-'+String(n).padStart(12,'0');
+const ORGS=[ // OrganizationSummary
+  {id:U(101),slug:'example-org',name:'Example Organization',created_at:'2026-11-04T09:12:00Z',member_count:7,active_admin_count:2},
+  {id:U(102),slug:'sample-health',name:'Sample Health Council',created_at:'2026-11-18T14:03:00Z',member_count:3,active_admin_count:1},
+  {id:U(103),slug:'demo-logistics',name:'Demo Logistics Ltd',created_at:'2026-12-01T10:40:00Z',member_count:1,active_admin_count:0},
+  {id:U(104),slug:'example-utilities',name:'Example Utilities',created_at:'2026-12-09T08:21:00Z',member_count:4,active_admin_count:1},
+  {id:U(105),slug:'sample-retail',name:'Sample Retail Group',created_at:'2026-12-15T16:55:00Z',member_count:2,active_admin_count:1}
+];
+const MY_ORG=ORGS[0];
+const M=(n,username,display_name,role,status,mfa,created,activated)=>({id:U(n),username,display_name,role,status,mfa_enrolled:mfa,created_at:created,activated_at:activated});
+const MEMBERS={ // Member (read-only listing)
+  'example-org':[
+    M(201,'sample.admin','Sample Admin','ORGANIZATION_ADMIN','active',true,'2026-11-04T09:12:00Z','2026-11-04T09:31:00Z'),
+    M(202,'sample.admin2','Sample Admin Two','ORGANIZATION_ADMIN','active',true,'2026-11-20T11:00:00Z','2026-11-20T11:24:00Z'),
+    M(203,'new.admin','New Admin','ORGANIZATION_ADMIN','pending_activation',false,'2026-12-19T15:02:00Z',null),
+    M(204,'sample.dev1','Sample Developer One','DEVELOPER','active',true,'2026-11-06T10:00:00Z','2026-11-06T10:20:00Z'),
+    M(205,'sample.dev2','Sample Developer Two','DEVELOPER','active',true,'2026-11-06T10:01:00Z','2026-11-07T08:02:00Z'),
+    M(206,'sample.dev3','Sample Developer Three','DEVELOPER','suspended',true,'2026-11-10T13:30:00Z','2026-11-10T14:00:00Z'),
+    M(207,'sample.dev4','Sample Developer Four','DEVELOPER','revoked',true,'2026-11-10T13:31:00Z','2026-11-11T09:00:00Z')
+  ]
+};
+const membersOf=o=>MEMBERS[o.slug]||[M(300+ORGS.indexOf(o),o.slug.split('-')[0]+'.admin','Sample Admin','ORGANIZATION_ADMIN',o.active_admin_count?'active':'pending_activation',!!o.active_admin_count,o.created_at,o.active_admin_count?o.created_at:null)]
+  .concat(Array.from({length:Math.max(0,o.member_count-1)},(_,i)=>M(310+i,o.slug.split('-')[0]+'.dev'+(i+1),'Sample Developer '+(i+1),'DEVELOPER',i===2?'suspended':'active',true,o.created_at,o.created_at)));
+const PLATFORM_ADMIN={id:U(1),username:'platform.admin',display_name:'Platform Admin'};
+/* Only for the "proposed fields" toggle: the contract returns actor_user_id, not usernames. */
+const USERNAME={[U(1)]:'platform.admin'};Object.values(MEMBERS).flat().forEach(m=>USERNAME[m.id]=m.username);
+const E=(n,org,action,outcome,actor,target,ip,mins,details)=>({id:U(500+n),organization_id:org,seq:n,occurred_at:new Date(Date.UTC(2026,11,20,10,0)-mins*60000).toISOString(),action,outcome,actor_user_id:actor,target_type:target?target[0]:null,target_id:target?target[1]:null,source_ip:ip,request_id:U(800+n),details});
+const o1=U(101),o3=U(103),sa=U(1),a1=U(201),d1=U(204),d3=U(206);
+const EVENTS=[ // SecurityEvent, newest first
+  E(41,o1,'auth.login.failed','failure',null,null,'203.0.113.24',3,{stage:'password'}),
+  E(40,o1,'session.created','success',a1,['session',U(901)],'198.51.100.7',6,{channel:'totp'}),
+  E(39,o1,'auth.login.succeeded','success',a1,['user',a1],'198.51.100.7',6,{channel:'totp'}),
+  E(38,o1,'auth.totp.replay_rejected','failure',a1,['user',a1],'198.51.100.7',7,{flow:'login_mfa'}),
+  E(37,o1,'ip_allowlist.changed','success',a1,['user',d1],'198.51.100.7',25,{entries:2,previous_entries:0}),
+  E(36,o1,'permission.granted','success',a1,['grant',U(950)],'198.51.100.7',31,{bundle:'DATABASE_READ',scope_type:'organization',user_id:d1}),
+  E(35,o1,'user.suspended','success',a1,['user',d3],'198.51.100.7',44,{previous_status:'active'}),
+  E(34,o1,'session.expired','success',d1,['session',U(902)],'192.0.2.40',58,{reason:'idle_timeout'}),
+  E(33,o1,'auth.ip.denied','denied',d1,['user',d1],'192.0.2.99',73,{stage:'request'}),
+  E(12,o3,'user.created','success',sa,['user',U(303)],'198.51.100.2',95,{role:'ORGANIZATION_ADMIN',initial_access:'enabled'}),
+  E(11,o3,'organization.created','success',sa,['organization',o3],'198.51.100.2',95,{slug:'demo-logistics'}),
+  E(9,null,'session.created','success',sa,['session',U(903)],'198.51.100.2',101,{channel:'totp'}),
+  E(8,null,'auth.login.succeeded','success',sa,['user',sa],'198.51.100.2',101,{channel:'totp'}),
+  E(7,null,'auth.login.throttled','denied',null,null,'203.0.113.80',140,{}),
+  E(32,o1,'organization.admin.promoted','success',a1,['user',U(202)],'198.51.100.7',180,{from_role:'DEVELOPER',to_role:'ORGANIZATION_ADMIN'}),
+  E(31,o1,'auth.totp.enrolled','success',U(202),['user',U(202)],'198.51.100.31',300,{}),
+  E(1,null,'platform.bootstrap.completed','success',null,['user',sa],null,9000,{})
+];
+const ACTIONS=['auth.login.succeeded','auth.login.failed','auth.login.throttled','auth.login.password_verified','auth.totp.verification_failed','auth.totp.replay_rejected','auth.recovery_code.used','auth.totp.enrollment_started','auth.totp.enrolled','auth.ip.denied','session.created','session.expired','session.revoked','user.created','user.activated','user.suspended','user.reinstated','user.revoked','user.temporary_password_reissued','user.totp_reset','organization.created','organization.admin.promoted','permission.granted','permission.revoked','ip_allowlist.changed','platform.bootstrap.completed','platform.bootstrap.credential_reissued'];
+const CATEGORIES=['database.schema.viewed','database.query.read_executed','database.query.write_executed','database.data.updated','database.data.bulk_updated','database.connection.tested','database.connection.disconnected'];
+const ACT_LABEL={'auth.login.succeeded':'Signed in','auth.login.failed':'Sign-in failed','auth.login.throttled':'Sign-in throttled','auth.login.password_verified':'Password verified','auth.totp.verification_failed':'Authenticator code rejected','auth.totp.replay_rejected':'Reused authenticator code rejected','auth.recovery_code.used':'Recovery code used','auth.totp.enrollment_started':'Authenticator setup started','auth.totp.enrolled':'Authenticator enrolled','auth.ip.denied':'Blocked by IP allowlist','session.created':'Session started','session.expired':'Session expired','session.revoked':'Session ended','user.created':'User created','user.activated':'Account activated','user.suspended':'User suspended','user.reinstated':'User reinstated','user.revoked':'User revoked','user.temporary_password_reissued':'Temporary password reissued','user.totp_reset':'Authenticator reset','organization.created':'Organization created','organization.admin.promoted':'Promoted to Organization Admin','permission.granted':'Permission granted','permission.revoked':'Permission revoked','ip_allowlist.changed':'IP allowlist changed','platform.bootstrap.completed':'Platform bootstrapped','platform.bootstrap.credential_reissued':'Bootstrap password reissued'};
+const ACT_ICON=a=>a.startsWith('auth.ip')?'globe':a.startsWith('auth.totp')||a.startsWith('auth.recovery')?'phone':a.startsWith('auth')?'login':a.startsWith('session')?'clock':a.startsWith('user')?'users':a.startsWith('organization')?'org':a.startsWith('permission')?'key':a.startsWith('ip_allowlist')?'globe':'shield';
+const DETAIL_LABEL={stage:'Stage',channel:'Second factor',flow:'Flow',entries:'Entries now',previous_entries:'Entries before',bundle:'Bundle',scope_type:'Scope',user_id:'For user',previous_status:'Previous status',reason:'Reason',role:'Role',initial_access:'Initial access',slug:'Slug',from_role:'From role',to_role:'To role',attempt:'Attempt',remaining:'Remaining',next_step:'Next step',status:'Status'};
+const ROLE_LABEL={PLATFORM_SUPER_ADMIN:'Platform Super Admin',ORGANIZATION_ADMIN:'Organization Admin',DEVELOPER:'Developer'};
+const STATUS={pending_activation:['Pending activation','b-info'],active:['Active','b-ok'],suspended:['Suspended','b-warn'],revoked:['Revoked','b-neutral']};
+const SESSIONS=[ // SessionSummary
+  {id:U(901),source_ip:'198.51.100.7',created_at:'2026-12-20T09:54:00Z',last_seen_at:'2026-12-20T09:59:00Z',expires_at:'2026-12-20T11:54:00Z',current:true},
+  {id:U(904),source_ip:'198.51.100.31',created_at:'2026-12-20T08:40:00Z',last_seen_at:'2026-12-20T09:20:00Z',expires_at:'2026-12-20T10:40:00Z',current:false}
+];
+
+/* ---------------- Contract notes per screen ---------------- */
+const NOTES={
+  login:{api:['POST /api/v1/auth/login → FlowStepResponse {next_step, flow_token, flow_expires_at}'],gaps:['Every failure (unknown user, wrong password, used/expired temporary password, suspended or revoked account, IP not allowed) is one generic 401 invalid_credentials, by design. The UI must not guess which.','429 too_many_attempts carries Retry-After (seconds).']},
+  totp:{api:['POST /api/v1/auth/login/totp {flow_token, code | recovery_code} → LoginResult {csrf_token, session}','Sets HttpOnly sn_session + readable sn_csrf cookies; nothing is written to localStorage/sessionStorage.'],gaps:['Flow token lives 5 min and allows 5 wrong codes; then the user starts again at sign-in.','A reused code also returns the generic 401; the UI hints "wait for the next code" instead of naming the cause.']},
+  'onb-setup':{api:['POST /api/v1/auth/enrollment/totp {flow_token} → TotpEnrollment {otpauth_uri, secret, qr_svg, recovery_codes[10]}'],gaps:['Recovery codes arrive with the QR code (not after the password step), so they are shown here and kept only in component memory.','Enrollment flow lives 15 min.']},
+  'onb-verify':{api:['POST /api/v1/auth/enrollment/totp/verify {flow_token, code} → {next_step: "set_password"}']},
+  'onb-password':{api:['POST /api/v1/auth/enrollment/password {flow_token, new_password, confirm_password} → {next_step: "login"}','422 validation_failed returns field errors (12–128 chars, must not contain the username, confirmation must match).']},
+  'onb-done':{api:['No session is issued by activation: the user signs in normally (password + a new code).']},
+  expired:{api:['Any request with an ended session → 401 unauthenticated.'],gaps:['The 401 does not say why. The UI derives the reason from the expires_at / idle_expires_at it already holds; anything else is shown as "signed out".']},
+  'sa-home':{api:['GET /api/v1/auth/session (layout, once per request)','GET /api/v1/platform/organizations?limit=5','GET /api/v1/platform/audit/security-events?limit=8'],gaps:['No total counts exist in the contract, so the dashboard shows "latest" items, never platform totals.']},
+  'sa-orgs':{api:['GET /api/v1/platform/organizations?limit&cursor → OrganizationPage'],gaps:['No search or sort parameter: the list is newest-first with "Next page".']},
+  'sa-org-new':{api:['POST /api/v1/platform/organizations + Idempotency-Key + X-CSRF-Token → 201 OrganizationCreated','409 organization_slug_taken / username_taken; 409 idempotent_request_already_processed on replay (credential is never shown again).']},
+  'sa-org-created':{api:['Same 201 response: credential.temporary_password (shown once, single use, 24 h) is kept only in component memory.'],gaps:['No recovery path if the initial Organization Admin never activates: POST /organization/members/{id}/temporary-password needs an active Organization Admin, and the Super Admin has no reissue endpoint. Needs a backend decision.']},
+  'sa-org':{api:['GET /api/v1/platform/organizations/{id} → OrganizationSummary','GET /api/v1/platform/organizations/{id}/users?limit&cursor → MemberPage (read-only)'],gaps:['No member-status filter on this endpoint.']},
+  'sa-audit':{api:['GET /api/v1/platform/audit/security-events?organization_id&action&outcome&from&to&limit&cursor','GET /api/v1/platform/audit/database-activity?organization_id&category&from&to&limit&cursor','Organization names come from one GET /platform/organizations?limit=100 call, not one call per row.'],gaps:['Events carry actor_user_id and organization_id only: no username or organization name. Resolving usernames per row would be an N+1 pattern. Proposed backend addition: actor_username (and organization_slug) on SecurityEvent/ActivityEvent; needs approval.','No actor filter in the contract.']},
+  'oa-home':{api:['GET /api/v1/organization → Organization','GET /api/v1/organization/audit/security-events?limit=6','GET /api/v1/auth/sessions']},
+  'oa-audit':{api:['GET /api/v1/organization/audit/security-events?action&outcome&from&to&limit&cursor (organization_id is rejected with 422; the scope comes from the session)','GET /api/v1/organization/audit/database-activity?category&…'],gaps:['Same actor_username gap. Organization Admins can map ids through GET /organization/members, but only for loaded pages.']},
+  account:{api:['GET /api/v1/auth/session → CurrentSession {expires_at, idle_expires_at, permissions}','GET /api/v1/auth/sessions; DELETE /api/v1/auth/sessions/{id}; POST /api/v1/auth/logout'],gaps:['No "sign out all other sessions" endpoint; each is ended individually.']},
+  forbidden:{api:['403 forbidden (RFC 9457). Navigation hides what a role cannot use, but the server is the boundary.']},
+  ipdenied:{api:['403 ip_not_allowed on an authenticated request. At sign-in the same condition is the generic 401.']}
+};
+
+/* ---------------- State ---------------- */
+const S={persona:'signedout',screen:'login',sim:'normal',notes:false,proposed:false,
+  user:'',flowLeft:300,useRecovery:false,authErr:null,retry:0,codesSaved:false,pwd:'',pwd2:'',
+  absLeft:112*60,idleLeft:30*60,expReason:'absolute',
+  org:null,auditTab:'security',auditOrg:'',auditAction:'',auditOutcome:'',auditFrom:'',auditTo:'',auditCat:'',auditPage:1,
+  form:{name:'',slug:'',slugEdited:false,username:'',display:''},formErr:{},submitting:false,created:null,shared:false,reveal:false};
+
+const SCREENS=[
+  ['login','1 · Sign in','signedout'],['totp','2 · Two-step verification','signedout'],
+  ['onb-setup','3 · First-time authenticator setup','signedout'],['onb-verify','3b · Confirm authenticator','signedout'],
+  ['onb-password','4 · Permanent password','signedout'],['onb-done','4b · Account activated','signedout'],
+  ['expired','5 · Session ended','signedout'],
+  ['sa-home','6 · Super Admin dashboard','sa'],['sa-orgs','7 · Organizations','sa'],['sa-org-new','8 · Create organization','sa'],
+  ['sa-org-created','9 · Initial Organization Admin credential','sa'],['sa-org','10 · Organization detail + read-only users','sa'],
+  ['onb-setup-oa','11 · Organization Admin onboarding','signedout'],
+  ['oa-home','12 · Organization Admin dashboard','oa'],['sa-audit','13 · Platform-wide audit','sa'],['oa-audit','14 · Organization audit','oa'],
+  ['event','15 · Audit event details','sa'],['account','Session & security','oa'],
+  ['states','16 · Loading / empty / success / error / denied','sa'],['forbidden','16b · Access denied (403)','oa'],['ipdenied','16c · Network not allowed (403)','oa']
+];
+const NAV={
+  sa:[['sa-home','Overview','home'],['sa-orgs','Organizations','org'],['sa-audit','Audit','history'],['account','Session & security','shield']],
+  oa:[['oa-home','Overview','home'],['oa-audit','Audit','history'],['account','Session & security','shield']]
+};
+
+/* ---------------- Helpers ---------------- */
+const fmt=iso=>{const d=new Date(iso);return d.toISOString().slice(0,16).replace('T',' ')+' UTC'};
+const ago=iso=>{const m=Math.round((Date.UTC(2026,11,20,10,0)-new Date(iso))/60000);return m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+const short=id=>id?id.slice(0,8)+'…'+id.slice(-4):'';
+const mmss=s=>{s=Math.max(0,s|0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const initials=n=>n.split(/[\s.]+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
+const orgById=id=>ORGS.find(o=>o.id===id);
+const badgeStatus=s=>`<span class="badge ${STATUS[s][1]}"><span class="dot"></span>${STATUS[s][0]}</span>`;
+const badgeRole=r=>`<span class="badge ${r==='ORGANIZATION_ADMIN'?'b-info':r==='PLATFORM_SUPER_ADMIN'?'b-plat':'b-neutral'}">${ROLE_LABEL[r]}</span>`;
+const outcome=o=>o==='success'?`<span class="out-ok">${ic('checkc','sm')}Success</span>`:o==='failure'?`<span class="out-fail">${ic('xc','sm')}Failure</span>`:o==='cancelled'?`<span class="muted">${ic('ban','sm')} Cancelled</span>`:`<span class="out-deny">${ic('ban','sm')}Denied</span>`;
+const idref=id=>id?`<span class="idref" title="${esc(id)}">${short(id)}<button type="button" data-act="copy" data-v="${esc(id)}" aria-label="Copy ${esc(id)}">${ic('copy','xs')}</button></span>`:'<span class="muted">—</span>';
+const actor=e=>{if(!e.actor_user_id)return '<span class="muted">No user (before sign-in)</span>';if(S.proposed&&USERNAME[e.actor_user_id])return `<span class="mono">${USERNAME[e.actor_user_id]}</span> <span class="badge b-proto">proposed field</span>`;return `<span class="gapcell">${idref(e.actor_user_id)}</span>`};
+const orgCell=e=>{if(!e.organization_id)return '<span class="badge b-plat">Platform</span>';const o=orgById(e.organization_id);return o?esc(o.name):idref(e.organization_id)};
+const noteBlock=key=>{if(!S.notes)return '';const n=NOTES[key];if(!n)return '';return `<div class="cnote" role="note"><b>${ic('file','xs')} Contract notes (prototype only)</b><ul>${n.api.map(a=>`<li><code>${esc(a)}</code></li>`).join('')}${(n.gaps||[]).map(g=>`<li><span class="gap">Contract gap / rule:</span> ${esc(g)}</li>`).join('')}</ul></div>`};
+const pageH=(t,sub,actions='')=>`<div class="page-h"><div><h1 tabindex="-1">${t}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="row">${actions}</div></div>`;
+const illustr='<span class="badge b-proto">Illustrative data</span>';
+function toast(title,body,tone='ok'){const t=document.createElement('div');t.className='toast';t.innerHTML=`<span class="ti" style="background:var(--${tone==='ok'?'ok':tone==='err'?'err-solid':'brand'})">${ic(tone==='ok'?'check':tone==='err'?'x':'info','xs')}</span><div><b>${esc(title)}</b><p>${esc(body)}</p></div>`;$('#toasts').append(t);setTimeout(()=>t.remove(),4200)}
+
+/* ---------------- State blocks (loading / empty / error) ---------------- */
+const skelRows=(cols,n=6)=>`<div class="tw" aria-busy="true" aria-label="Loading"><table class="t"><tbody>${Array.from({length:n},()=>`<tr>${Array.from({length:cols},(_,i)=>`<td><div class="skel" style="width:${[70,55,40,60,45,35][i%6]}%"></div></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const errBlock=(code='service_unavailable',title='Service temporarily unavailable',status=503)=>`<div class="empty err" role="alert"><div class="art">${ic('alert','lg')}</div><h3>${esc(title)}</h3><p>The server answered <span class="mono">${status} ${esc(code)}</span>. Nothing was changed. Try again in a moment.</p><div class="row" style="justify-content:center"><button class="btn btn-secondary btn-sm" data-act="retry">${ic('refresh','sm')}Retry</button></div><span class="hint mono">Request reference ${short(U(777))}</span></div>`;
+const emptyBlock=(icon,title,body,action='')=>`<div class="empty"><div class="art">${ic(icon,'lg')}</div><h3>${title}</h3><p>${body}</p>${action}</div>`;
+const simWrap=(cols,content,empty)=>S.sim==='loading'?skelRows(cols):S.sim==='error'?errBlock():S.sim==='empty'?empty:content;
+
+/* ---------------- Auth screens ---------------- */
+const brandRow=`<div class="row" style="gap:10px;margin-bottom:18px"><span class="logo"><svg><use href="#i-logo"/></svg></span><span class="wordmark">StackNerve</span></div>`;
+const stepper=i=>`<div class="stepper" aria-label="Activation step ${i+1} of 4">${['Authenticator','Confirm','Password','Sign in'].map((s,k)=>`<div class="st ${k<i?'done':k===i?'cur':''}"><div class="bar"></div><span>${s}</span></div>`).join('')}</div>`;
+const flowBar=(total)=>`<div class="flowbar">${ic('clock','xs')}<span>This step expires in <b class="num" id="flowLeft">${mmss(S.flowLeft)}</b></span><span class="grow"><i style="width:${Math.max(0,S.flowLeft/total*100)}%"></i></span></div>`;
+const otp=(bad)=>`<fieldset style="border:0;padding:0;margin:0"><legend class="lbl" style="margin-bottom:8px">6-digit code</legend><div class="otp ${bad?'bad':''}">${[0,1,2,3,4,5].map(i=>`${i===3?'<span class="gap"></span>':''}<input inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="Digit ${i+1}" data-otp="${i}" ${bad?'aria-invalid="true"':''}>`).join('')}</div></fieldset>`;
+const authErr=()=>S.authErr?`<div class="alert a-err" role="alert">${ic('alert')}<div><b>${esc(S.authErr.t)}</b><p>${esc(S.authErr.p)}</p></div></div>`:'';
+function fakeQR(){let seed=7,cells='';const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+  const finder=(x,y,ox,oy)=>{const dx=x-ox,dy=y-oy;if(dx<0||dy<0||dx>6||dy>6)return null;return dx===0||dx===6||dy===0||dy===6||(dx>=2&&dx<=4&&dy>=2&&dy<=4)};
+  for(let y=0;y<25;y++)for(let x=0;x<25;x++){let on=null;for(const [ox,oy] of [[0,0],[18,0],[0,18]]){const f=finder(x,y,ox,oy);if(f!==null)on=f}
+    const sep=(x===7&&y<8)||(y===7&&x<8)||(x===17&&y<8)||(y===7&&x>16)||(x===7&&y>16)||(y===17&&x<8);
+    if(on===null)on=!sep&&rnd()>.52;if(on)cells+=`<rect fill="#0D1321" x="${x}" y="${y}" width="1" height="1"/>`}
+  return `<svg viewBox="0 0 25 25" width="132" height="132" role="img" aria-label="Illustrative QR code (not scannable)" style="shape-rendering:crispEdges">${cells}</svg>`}
+const AUTH={
+  login(){const thr=S.retry>0;return `<div class="head">${brandRow}<h1 tabindex="-1">Sign in</h1><p>Use your StackNerve username. New accounts sign in with the temporary password an administrator gave you.</p></div>
+  ${authErr()}${thr?`<div class="alert a-warn" role="status">${ic('clock')}<div><b>Too many attempts</b><p>Try again in <span class="num" id="retryLeft">${S.retry}</span> s.</p></div></div>`:''}
+  <form class="stack" data-form="login" novalidate><div class="field"><label for="u">Username</label><input class="input input-lg mono" id="u" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(S.user)}" required></div>
+  <div class="field"><label for="p">Password</label><div class="input-wrap"><input class="input input-lg" id="p" type="password" autocomplete="current-password" required style="padding-left:10px"><button type="button" class="btn btn-ghost btn-icon btn-sm suffix" data-act="peek" aria-label="Show password">${ic('eye')}</button></div></div>
+  <button class="btn btn-primary btn-lg btn-block" ${thr?'disabled':''}>${S.submitting?'<span class="spin"></span>Signing in…':'Continue'}</button></form>
+  <div class="inset" style="padding:10px 12px;font-size:12px;color:var(--text-2)"><b style="color:var(--ai-text)">Prototype:</b> <span class="mono">platform.admin</span> → Super Admin · <span class="mono">sample.admin</span> → Organization Admin · <span class="mono">new.admin</span> → first-time onboarding · <span class="mono">locked.user</span> → throttled · anything else → generic error. Any password.</div>
+  <p class="hint">Lost your authenticator and recovery codes? Ask an Organization Admin to reset it. Super Admins can't reset customer accounts.</p>${noteBlock('login')}`},
+  totp(){const rec=S.useRecovery;return `<div class="head">${brandRow}<div class="auth-icon">${ic(rec?'key':'phone','lg')}</div><h1 tabindex="-1">${rec?'Use a recovery code':'Two-step verification'}</h1><p>${rec?'Enter one of the 10 recovery codes you saved. Each works once.':'Enter the current 6-digit code from Google Authenticator for <b>'+esc(S.user)+'</b>.'}</p></div>
+  ${flowBar(300)}${authErr()}
+  <form class="stack" data-form="totp" novalidate>${rec?`<div class="field"><label for="rc">Recovery code</label><input class="input input-lg mono" id="rc" placeholder="XXXXX-XXXXX" autocomplete="off" spellcheck="false"></div>`:otp(!!S.authErr)}
+  <button class="btn btn-primary btn-lg btn-block">${S.submitting?'<span class="spin"></span>Verifying…':'Verify and sign in'}</button></form>
+  <div class="row" style="justify-content:space-between"><button class="btn btn-ghost btn-sm" data-act="recovery">${rec?'Use authenticator code':'Use a recovery code'}</button><button class="btn btn-ghost btn-sm" data-act="to-login">${ic('chevl','sm')}Start over</button></div>
+  <p class="hint">Each code is accepted once. If you just used one, wait for the next code.</p>${noteBlock('totp')}`},
+  'onb-setup'(){return `<div class="head">${brandRow}${stepper(0)}<div class="alert a-ok" style="margin-top:14px">${ic('checkc')}<div><b>Temporary password accepted</b><p>It can't be used again. Finish activation within 15 minutes.</p></div></div><h1 tabindex="-1" style="margin-top:14px">Set up your authenticator</h1><p>In Google Authenticator tap <b>+</b> → <b>Scan a QR code</b>.</p></div>
+  ${flowBar(900)}
+  <div class="qr-wrap"><div class="qr" style="width:150px;height:150px">${fakeQR()}</div><div class="stack" style="gap:8px;min-width:0"><span class="lbl">Can't scan? Enter this key</span><span class="secret-key" aria-label="Setup key" style="word-break:normal">EXAM PLES ECRE TNOT REAL 2345</span><span class="hint">Account: StackNerve:${esc(S.user)} · time-based · 6 digits</span><span class="badge b-proto">Illustrative, not a real secret</span></div></div>
+  <div class="stack" style="gap:8px"><div class="row"><h3>Recovery codes</h3><span class="badge b-warn">Shown only now</span></div><p class="hint" style="margin:0">Each code signs you in once if you lose your phone. Store them offline (password manager or printed).</p>
+  <div class="codes" aria-label="Recovery codes">${Array.from({length:10},(_,i)=>`<span>EXMPL-${String(i+1).padStart(5,'0')}</span>`).join('')}</div>
+  <div class="row"><button class="btn btn-secondary btn-sm" data-act="copy-codes">${ic('copy','sm')}Copy codes</button><button class="btn btn-secondary btn-sm" data-act="dl-codes">${ic('file','sm')}Download .txt</button></div>
+  <label class="check-row"><input type="checkbox" class="check" data-act="codes-saved" ${S.codesSaved?'checked':''}>I've saved my recovery codes somewhere safe</label></div>
+  <button class="btn btn-primary btn-lg btn-block" data-act="go" data-r="onb-verify" ${S.codesSaved?'':'disabled'}>Continue</button>${noteBlock('onb-setup')}`},
+  'onb-verify'(){return `<div class="head">${brandRow}${stepper(1)}<h1 tabindex="-1" style="margin-top:14px">Confirm your authenticator</h1><p>Enter the 6-digit code StackNerve shows in your app.</p></div>${flowBar(900)}${authErr()}
+  <form class="stack" data-form="onb-verify" novalidate>${otp(!!S.authErr)}<button class="btn btn-primary btn-lg btn-block">${S.submitting?'<span class="spin"></span>Checking…':'Confirm'}</button></form>
+  <button class="btn btn-ghost btn-sm" data-act="go" data-r="onb-setup">${ic('chevl','sm')}Back to QR code</button><p class="hint">Prototype: <span class="mono">000000</span> shows the error state.</p>${noteBlock('onb-verify')}`},
+  'onb-password'(){const p=S.pwd,u=S.user.toLowerCase();const rules=[[p.length>=12,'At least 12 characters'],[p.length<=128,'At most 128 characters'],[!!p&&!p.toLowerCase().includes(u),'Does not contain your username'],[!!p&&p===S.pwd2,'Both entries match']];const ok=rules.every(r=>r[0]);return `<div class="head">${brandRow}${stepper(2)}<h1 tabindex="-1" style="margin-top:14px">Choose your permanent password</h1><p>Administrators can never see or recover it. A long passphrase is easiest to remember.</p></div>${flowBar(900)}${authErr()}
+  <form class="stack" data-form="onb-password" novalidate><div class="field"><label for="np">New password</label><input class="input input-lg" id="np" type="password" autocomplete="new-password" value="${esc(S.pwd)}" data-bind="pwd" aria-describedby="pwRules"></div>
+  <div class="field"><label for="np2">Confirm password</label><input class="input input-lg" id="np2" type="password" autocomplete="new-password" value="${esc(S.pwd2)}" data-bind="pwd2" aria-describedby="pwRules"></div>
+  <ul class="rules" id="pwRules" aria-live="polite">${rules.map(r=>`<li class="${r[0]?'ok':''}">${ic(r[0]?'checkc':'info','xs')}${r[1]}</li>`).join('')}</ul>
+  <button class="btn btn-primary btn-lg btn-block" ${ok?'':'disabled'}>${S.submitting?'<span class="spin"></span>Activating…':'Activate account'}</button></form>${noteBlock('onb-password')}`},
+  'onb-done'(){return `<div class="head">${brandRow}${stepper(3)}<div class="auth-icon ok" style="margin-top:14px">${ic('checkc','lg')}</div><h1 tabindex="-1">Your account is active</h1><p>Sign in now with your new password and a <b>new</b> code from your authenticator. The code you just used can't be used again, so wait for the next one.</p></div>
+  <button class="btn btn-primary btn-lg btn-block" data-act="to-login">Go to sign in</button>${noteBlock('onb-done')}`},
+  expired(){const m={absolute:['Your session reached its 120-minute limit','Sessions end 120 minutes after sign-in, whatever you are doing. Unsaved form input on the page was not sent.'],idle:['You were signed out after 30 minutes of inactivity','Sessions end when no request reaches StackNerve for 30 minutes.'],revoked:['This session has ended','You signed out from another session, a 4th sign-in replaced this oldest session (limit: 3), or an administrator ended it.']}[S.expReason];return `<div class="head">${brandRow}<div class="auth-icon warn">${ic('clock','lg')}</div><h1 tabindex="-1">${m[0]}</h1><p>${m[1]}</p></div>
+  <button class="btn btn-primary btn-lg btn-block" data-act="to-login">Sign in again</button><p class="hint">After signing in you return to the page you were on.</p>${noteBlock('expired')}`},
+  ipdenied(){return `<div class="head">${brandRow}<div class="auth-icon err">${ic('globe','lg')}</div><h1 tabindex="-1">Your network isn't allowed</h1><p>Your account may only be used from approved IP addresses, and this request came from <span class="mono">192.0.2.99</span>. The attempt was recorded in the audit log.</p></div>
+  <div class="alert a-neutral">${ic('info')}<div><p>If your network changed, ask an Organization Admin to update your IP allowlist.</p></div></div><button class="btn btn-secondary btn-lg btn-block" data-act="to-login">Back to sign in</button>${noteBlock('ipdenied')}`}
+};
+function renderAuth(key){return `<div class="auth"><section class="auth-art" aria-hidden="true"><div class="row" style="gap:10px"><span class="logo"><svg><use href="#i-logo"/></svg></span><span class="wordmark">StackNerve</span></div>
+  <h2>Database operations, governed.</h2><p>Every sign-in uses a password and an authenticator code. Sessions last at most 120 minutes.</p>
+  <ul><li><span>${ic('shield','sm')}</span>Two-step verification for every account</li><li><span>${ic('clock','sm')}</span>30-minute idle timeout, 3 sessions at most</li><li><span>${ic('history','sm')}</span>Tamper-evident audit history</li></ul><div class="foot">Phase 2 preview · illustrative content</div></section>
+  <main class="auth-main"><div class="auth-card">${AUTH[key]()}</div></main></div>`}
+
+/* ---------------- App shell ---------------- */
+function shell(key,content){const p=S.persona,me=p==='sa'?PLATFORM_ADMIN:MEMBERS['example-org'][0];const low=S.absLeft<=600;
+  const navKey=key==='sa-org'||key==='sa-org-new'||key==='sa-org-created'?'sa-orgs':key;
+  const crumbs={'sa-home':['Platform','Overview'],'sa-orgs':['Platform','Organizations'],'sa-org-new':['Platform','Organizations','New'],'sa-org-created':['Platform','Organizations','Created'],'sa-org':['Platform','Organizations',S.org?S.org.name:''],'sa-audit':['Platform','Audit'],'oa-home':[MY_ORG.name,'Overview'],'oa-audit':[MY_ORG.name,'Audit'],account:[p==='sa'?'Platform':MY_ORG.name,'Session & security'],states:['Platform','UI states'],forbidden:[p==='sa'?'Platform':MY_ORG.name,'Access denied']}[key]||[];
+  return `<div class="shell"><aside class="side" id="side" aria-label="Sidebar"><div class="brand"><span class="logo"><svg><use href="#i-logo"/></svg></span><span class="wordmark">StackNerve</span></div>
+  <div class="scope ${p==='sa'?'platform':''}"><span class="av" style="background:${p==='sa'?'linear-gradient(140deg,#2F55E4,#6A35D9)':'#0E7C86'}">${p==='sa'?ic('shield','sm'):initials(MY_ORG.name)}</span><div style="min-width:0"><div class="t">${p==='sa'?'StackNerve Platform':esc(MY_ORG.name)}</div><div class="s">${p==='sa'?'Platform Super Admin':'Organization Admin · '+MY_ORG.slug}</div></div></div>
+  <nav class="navg" aria-label="Main"><span class="eyebrow">${p==='sa'?'Platform':'Organization'}</span>${NAV[p].map(([r,t,i])=>`<button class="nl" data-act="go" data-r="${r}" ${navKey===r?'aria-current="page"':''}>${ic(i)}${t}</button>`).join('')}</nav>
+  ${p==='oa'?`<nav class="navg" aria-label="Coming later"><span class="eyebrow">Phase 3</span><span class="nl" style="cursor:default;color:var(--text-3)" aria-disabled="true">${ic('users')}Developers & access<span class="count">Soon</span></span><span class="nl" style="cursor:default;color:var(--text-3)" aria-disabled="true">${ic('db')}Databases<span class="count">Soon</span></span></nav>`:''}
+  <div class="side-foot"><div class="sess ${low?'low':''}" role="timer" aria-label="Session time left"><div class="grow"><div class="row" style="justify-content:space-between"><span>Session</span><b class="num" id="absLeft">${mmss(S.absLeft)}</b></div><div class="meter"><i style="width:${S.absLeft/72}%"></i></div><span class="hint" style="font-size:11px">Idle sign-out in <span class="num" id="idleLeft">${mmss(S.idleLeft)}</span></span></div></div>
+  <button class="user" data-act="go" data-r="account"><span class="uav">${initials(me.display_name)}</span><span style="min-width:0"><b style="display:block;font-size:13px">${esc(me.display_name)}</b><small class="mono muted">${me.username}</small></span></button>
+  <button class="btn btn-ghost btn-sm" data-act="logout" style="justify-content:flex-start">${ic('logout','sm')}Sign out</button></div></aside>
+  <div class="main"><header class="top"><button class="btn btn-ghost btn-icon btn-sm only-m" data-act="side-open" aria-label="Open navigation">${ic('menu')}</button><nav class="crumbs" aria-label="Breadcrumb">${crumbs.map((c,i)=>i===crumbs.length-1?`<span class="cur" aria-current="page">${esc(c)}</span>`:`<span>${esc(c)}</span><span class="sl">/</span>`).join('')}</nav></header>
+  ${p==='sa'?`<div class="scope-strip platform">${ic('eye','sm')}Platform scope: organization data is read-only for you. You can't manage members, reset passwords, grant permissions or see database contents.</div>`:''}
+  ${low?`<div class="banner a-warn" role="status">${ic('clock')}<span>Your session ends in <b class="num">${mmss(S.absLeft)}</b> (120-minute limit). It can't be extended; save your work and sign in again.</span></div>`:''}
+  <div class="content" id="content">${noteBlock(key)}${content}</div></div></div>`}
+
+/* ---------------- Super Admin screens ---------------- */
+function orgTable(list,limit,compact){return `<div class="tw"><table class="t"><thead><tr><th>Organization</th>${compact?'':'<th>Identifier</th>'}<th class="r">Members</th><th>Organization Admins</th>${compact?'':'<th>Created</th>'}</tr></thead><tbody>${list.slice(0,limit).map(o=>`<tr class="click" tabindex="0" data-act="open-org" data-v="${o.id}"><td><b>${esc(o.name)}</b>${compact?`<br><small class="mono muted">${o.slug}</small>`:''}</td>${compact?'':`<td class="mono">${o.slug}</td>`}<td class="r num">${o.member_count}</td><td>${o.active_admin_count?`<span class="out-ok">${ic('checkc','sm')}${o.active_admin_count} active</span>`:`<span class="out-deny">${ic('clock','sm')}None active yet</span>`}</td>${compact?'':`<td class="muted">${fmt(o.created_at).slice(0,10)}</td>`}</tr>`).join('')}</tbody></table></div>`}
+function eventTable(list,scope){return `<div class="tw"><table class="t"><thead><tr><th>Time (UTC)</th><th>Activity</th><th>Outcome</th>${scope==='platform'?'<th>Organization</th>':''}<th>User</th><th>Source IP</th><th><span class="sr">Details</span></th></tr></thead><tbody>${list.map(e=>`<tr class="click" tabindex="0" data-act="open-event" data-v="${e.id}"><td class="mono">${fmt(e.occurred_at).slice(5,16)}</td><td><span class="evt"><span class="ei">${ic(ACT_ICON(e.action),'sm')}</span><span><b>${ACT_LABEL[e.action]}</b><br><small class="mono muted">${e.action}</small></span></span></td><td>${outcome(e.outcome)}</td>${scope==='platform'?`<td>${orgCell(e)}</td>`:''}<td>${actor(e)}</td><td class="mono">${e.source_ip||'<span class="muted">—</span>'}</td><td class="r">${ic('chevr','sm')}</td></tr>`).join('')}</tbody></table></div>`}
+const SA={
+  'sa-home'(){const noAdmin=ORGS.filter(o=>!o.active_admin_count);const recent=EVENTS.slice(0,8);const fails=EVENTS.filter(e=>e.outcome!=='success').length;
+    return `${pageH('Platform overview','Organizations and platform-wide security activity. You see audit metadata only, never SQL, parameters, results or credentials.',`<button class="btn btn-primary" data-act="go" data-r="sa-org-new">${ic('plus','sm')}Create organization</button>`)}
+    <div class="g g3"><div class="card metric"><span class="k">${ic('org','sm')}Newest organizations</span>${S.sim==='loading'?'<div class="skel" style="width:40%;height:22px"></div>':`<span class="v num">${S.sim==='empty'?0:ORGS.length}</span><span class="hint">on the first page (newest first)</span>`}</div>
+    <div class="card metric"><span class="k">${ic('clock','sm')}Waiting for an active Organization Admin</span>${S.sim==='loading'?'<div class="skel" style="width:30%;height:22px"></div>':`<span class="v num">${S.sim==='empty'?0:noAdmin.length}</span><span class="hint">${noAdmin.map(o=>esc(o.name)).join(', ')||'All set'}</span>`}</div>
+    <div class="card metric"><span class="k">${ic('alert','sm')}Failed or denied events</span>${S.sim==='loading'?'<div class="skel" style="width:30%;height:22px"></div>':`<span class="v num">${S.sim==='empty'?0:fails}</span><span class="hint">in the latest ${EVENTS.length} security events</span>`}</div></div>
+    <div class="g g2"><div class="card"><div class="card-h"><h2 style="font-size:15px">Newest organizations</h2>${illustr}<button class="btn btn-ghost btn-sm" style="margin-left:auto" data-act="go" data-r="sa-orgs">View all${ic('chevr','sm')}</button></div>${simWrap(4,orgTable(ORGS,5,true),emptyBlock('org','No organizations yet','Create the first organization and its initial Organization Admin.',`<button class="btn btn-primary btn-sm" data-act="go" data-r="sa-org-new">${ic('plus','sm')}Create organization</button>`))}</div>
+    <div class="card"><div class="card-h"><h2 style="font-size:15px">Latest security events</h2><span class="badge b-plat">All organizations</span><button class="btn btn-ghost btn-sm" style="margin-left:auto" data-act="go" data-r="sa-audit">Open audit${ic('chevr','sm')}</button></div>${simWrap(4,`<div class="tw"><table class="t"><tbody>${recent.map(e=>`<tr class="click" tabindex="0" data-act="open-event" data-v="${e.id}"><td><span class="evt"><span class="ei">${ic(ACT_ICON(e.action),'sm')}</span><b>${ACT_LABEL[e.action]}</b></span></td><td>${outcome(e.outcome)}</td><td style="white-space:normal">${orgCell(e)}<br><small class="muted">${ago(e.occurred_at)}</small></td></tr>`).join('')}</tbody></table></div>`,emptyBlock('history','No events yet','Security events appear here as people sign in and administrators make changes.'))}</div></div>
+    <div class="card"><div class="card-h"><h2 style="font-size:15px">Your boundaries as Platform Super Admin</h2><span class="badge b-plat">Platform</span></div><div class="card-b"><div class="g g2"><div class="role-card" style="padding:0"><b>You can</b><ul>${['Create organizations and their initial Organization Admin','List organizations and view their members (read-only)','Read audit metadata across every organization'].map(t=>`<li>${ic('check','sm')}${t}</li>`).join('')}</ul></div><div class="role-card" style="padding:0"><b>You can't</b><ul>${['Manage, suspend or reset organization users','Change roles, permissions or IP allowlists','Read database credentials, SQL, parameters or results','Sign in as (impersonate) another user'].map(t=>`<li class="no">${ic('ban','sm')}${t}</li>`).join('')}</ul></div></div></div></div>`},
+  'sa-orgs'(){return `${pageH('Organizations','Every customer organization on this StackNerve platform, newest first.',`<button class="btn btn-primary" data-act="go" data-r="sa-org-new">${ic('plus','sm')}Create organization</button>`)}
+    <div class="card"><div class="card-h"><h2 style="font-size:15px">All organizations</h2>${illustr}</div>${simWrap(5,orgTable(ORGS,50),emptyBlock('org','No organizations yet','Create the first organization and its initial Organization Admin.',`<button class="btn btn-primary btn-sm" data-act="go" data-r="sa-org-new">${ic('plus','sm')}Create organization</button>`))}
+    ${S.sim==='normal'?`<div class="pager"><span>Showing ${ORGS.length} · 50 per page</span><div class="btns"><button class="btn btn-secondary btn-sm" disabled>${ic('chevl','sm')}First page</button><button class="btn btn-secondary btn-sm" disabled title="next_cursor is null">Next page${ic('chevr','sm')}</button></div></div>`:''}</div>`},
+  'sa-org-new'(){const f=S.form,e=S.formErr;const fe=(k)=>e[k]?`<span class="err-msg" id="${k}-err">${ic('alert','xs')}${esc(e[k])}</span>`:'';
+    return `${pageH('Create organization','Creates the organization and its first Organization Admin in one step. The admin gets a one-time temporary password to share with them.')}
+    ${e._form?`<div class="alert a-err" role="alert">${ic('alert')}<div><b>${esc(e._form.t)}</b><p>${esc(e._form.p)}</p></div></div>`:''}
+    <form class="stack" data-form="org-new" novalidate style="max-width:760px">
+    <div class="card"><div class="card-h"><span class="eyebrow">Step 1</span><h2 style="font-size:15px">Organization</h2></div><div class="card-b g g2">
+      <div class="field"><label for="fn">Name<span class="req">*</span></label><input class="input" id="fn" data-bind-form="name" value="${esc(f.name)}" maxlength="200" ${e.name?'aria-invalid="true" aria-describedby="name-err"':''}>${fe('name')}<span class="hint">Shown to its members. 1–200 characters.</span></div>
+      <div class="field"><label for="fs">Identifier (slug)<span class="req">*</span></label><input class="input mono" id="fs" data-bind-form="slug" value="${esc(f.slug)}" maxlength="63" ${e.slug?'aria-invalid="true" aria-describedby="slug-err"':''}>${fe('slug')}<span class="hint">Lowercase letters, digits and hyphens, 2–63 characters. Can't be changed later.</span></div></div></div>
+    <div class="card"><div class="card-h"><span class="eyebrow">Step 2</span><h2 style="font-size:15px">Initial Organization Admin</h2></div><div class="card-b g g2">
+      <div class="field"><label for="fu">Username<span class="req">*</span></label><input class="input mono" id="fu" data-bind-form="username" value="${esc(f.username)}" maxlength="64" autocapitalize="none" spellcheck="false" ${e.username?'aria-invalid="true" aria-describedby="username-err"':''}>${fe('username')}<span class="hint">They sign in with this. Starts with a letter; a–z, 0–9, dot, dash, underscore; 3–64 characters.</span></div>
+      <div class="field"><label for="fd">Display name<span class="req">*</span></label><input class="input" id="fd" data-bind-form="display" value="${esc(f.display)}" maxlength="100" ${e.display?'aria-invalid="true" aria-describedby="display-err"':''}>${fe('display')}</div>
+      <div class="alert a-info" style="grid-column:1/-1">${ic('info')}<div><p>No email is sent. After creating, you'll see a temporary password <b>once</b>; share it with the admin through a channel you trust. It works once and expires after 24 hours. They then set up an authenticator and choose their own password.</p></div></div></div></div>
+    <div class="row"><button class="btn btn-primary" ${S.submitting?'disabled':''}>${S.submitting?'<span class="spin"></span>Creating…':'Create organization'}</button><button type="button" class="btn btn-ghost" data-act="go" data-r="sa-orgs">Cancel</button><span class="hint">Prototype: slug <span class="mono">example-org</span> or username <span class="mono">sample.admin</span> show the 409 conflict.</span></div></form>`},
+  'sa-org-created'(){const c=S.created||{name:'New Organization',slug:'new-org',username:'new.orgadmin'};return `<div class="page-h"><div><div class="row" style="gap:10px"><span class="auth-icon ok" style="margin:0;width:36px;height:36px">${ic('checkc')}</span><h1 tabindex="-1">Organization created</h1></div><p><b>${esc(c.name)}</b> (<span class="mono">${esc(c.slug)}</span>) with Organization Admin <span class="mono">${esc(c.username)}</span>, <b>pending activation</b>.</p></div></div>
+    <div class="cred" style="max-width:680px"><div class="cred-h">${ic('key')}Temporary password, shown once</div><div class="cred-b">
+    <dl class="kv"><dt>Username</dt><dd class="mono">${esc(c.username)}</dd><dt>Temporary password</dt><dd><div class="cred-val"><span class="mono">${S.reveal?'Ex4mple-Tmp-NotReal7':'••••••••••••••••••••'}</span><button class="btn btn-ghost btn-sm" data-act="reveal">${ic(S.reveal?'eye-off':'eye','sm')}${S.reveal?'Hide':'Show'}</button><button class="btn btn-secondary btn-sm" data-act="copy" data-v="(prototype)">${ic('copy','sm')}Copy</button></div></dd><dt>Expires</dt><dd>2026-12-21 10:00 UTC (24 hours) · single use</dd></dl>
+    <div class="alert a-warn">${ic('alert')}<div><b>StackNerve can't show this again</b><p>Only a hash is stored. <b style="display:inline">Contract gap:</b> if it's lost or expires before the admin activates, nobody can issue a new one in Phase 2 (Super Admins can't manage organization users, and the organization has no active admin yet). This needs a backend decision.</p></div></div>
+    <label class="check-row"><input type="checkbox" class="check" data-act="shared" ${S.shared?'checked':''}>I've shared the username and temporary password with ${esc(c.username)}</label>
+    <div class="row"><button class="btn btn-primary" data-act="done-created" ${S.shared?'':'disabled'}>Done</button><span class="hint">Leaving this page asks for confirmation until you tick the box.</span></div></div></div>`},
+  'sa-org'(){const o=S.org||ORGS[0];const list=membersOf(o);return `<div class="page-h"><div class="row" style="gap:12px"><span class="scope" style="padding:0;border:0;box-shadow:none;background:none"><span class="av" style="background:#0E7C86;width:40px;height:40px;font-size:13px">${initials(o.name)}</span></span><div><h1 tabindex="-1">${esc(o.name)}</h1><p class="row" style="gap:8px;margin-top:2px"><span class="mono">${o.slug}</span><span class="muted">Created ${fmt(o.created_at).slice(0,10)}</span></p></div></div>
+    <div class="row"><span class="badge b-neutral">${ic('eye','xs')}Read-only</span><button class="btn btn-secondary" data-act="org-audit" data-v="${o.id}">${ic('history','sm')}View this organization's audit</button></div></div>
+    <div class="g g3"><div class="card metric"><span class="k">Members (not revoked)</span><span class="v num">${o.member_count}</span></div><div class="card metric"><span class="k">Active Organization Admins</span><span class="v num">${o.active_admin_count}</span>${o.active_admin_count?'':'<span class="hint">The initial admin hasn\'t activated yet.</span>'}</div><div class="card metric"><span class="k">Organization ID</span><span>${idref(o.id)}</span></div></div>
+    <div class="card"><div class="card-h"><h2 style="font-size:15px">Members</h2>${illustr}<span class="hint" style="margin-left:auto">${ic('lock','xs')} Managed by the organization's own admins</span></div>
+    ${simWrap(5,`<div class="tw"><table class="t"><thead><tr><th>Member</th><th>Role</th><th>Status</th><th>Authenticator</th><th>Created</th><th>Activated</th></tr></thead><tbody>${list.map(m=>`<tr><td><div class="who"><span class="uav">${initials(m.display_name)}</span><div><b>${esc(m.display_name)}</b><small>${m.username}</small></div></div></td><td>${badgeRole(m.role)}</td><td>${badgeStatus(m.status)}</td><td>${m.mfa_enrolled?`<span class="out-ok">${ic('checkc','sm')}Enrolled</span>`:'<span class="muted">Not yet</span>'}</td><td class="muted">${fmt(m.created_at).slice(0,10)}</td><td class="muted">${m.activated_at?fmt(m.activated_at).slice(0,10):'—'}</td></tr>`).join('')}</tbody></table></div><div class="pager"><span>${list.length} members · no actions available to Super Admins</span><div class="btns"><button class="btn btn-secondary btn-sm" disabled>Next page${ic('chevr','sm')}</button></div></div>`,emptyBlock('users','No members','This organization has no members yet.'))}</div>`}
+};
+
+/* ---------------- Audit (shared) ---------------- */
+function auditView(scope){const plat=scope==='platform';let list=EVENTS.filter(e=>plat||e.organization_id===MY_ORG.id);
+  if(plat&&S.auditOrg)list=list.filter(e=>S.auditOrg==='platform'?!e.organization_id:e.organization_id===S.auditOrg);
+  if(S.auditAction)list=list.filter(e=>e.action===S.auditAction);if(S.auditOutcome)list=list.filter(e=>e.outcome===S.auditOutcome);
+  const chips=[plat&&S.auditOrg?['auditOrg',S.auditOrg==='platform'?'Platform stream':orgById(S.auditOrg).name]:null,S.auditAction?['auditAction',ACT_LABEL[S.auditAction]]:null,S.auditOutcome?['auditOutcome',S.auditOutcome]:null,S.auditFrom?['auditFrom','From '+S.auditFrom]:null,S.auditTo?['auditTo','To '+S.auditTo]:null].filter(Boolean);
+  const sec=S.auditTab==='security';
+  return `${pageH(plat?'Platform audit':'Audit',plat?'Security and administration events across every organization, plus database activity metadata. Read-only.':`Security and administration events for ${esc(MY_ORG.name)} only. Read-only.`,`<span class="badge ${plat?'b-plat':'b-info'}">${plat?'All organizations':esc(MY_ORG.name)}</span>`)}
+  <div class="card"><div class="tabs" role="tablist" style="padding:0 16px"><button role="tab" aria-selected="${sec}" data-act="audit-tab" data-v="security">${ic('shield','sm')}Security & administration</button><button role="tab" aria-selected="${!sec}" data-act="audit-tab" data-v="activity">${ic('db','sm')}Database activity</button></div>
+  <form class="filters" data-form="audit" aria-label="Filters">
+   ${plat?`<div class="field"><label for="fo">Organization</label><select class="select" id="fo" data-f="auditOrg"><option value="">All organizations</option><option value="platform" ${S.auditOrg==='platform'?'selected':''}>Platform stream (no organization)</option>${ORGS.map(o=>`<option value="${o.id}" ${S.auditOrg===o.id?'selected':''}>${esc(o.name)}</option>`).join('')}</select></div>`:''}
+   ${sec?`<div class="field"><label for="fa">Activity</label><select class="select" id="fa" data-f="auditAction"><option value="">Any activity</option>${ACTIONS.filter(a=>plat||!a.startsWith('platform.')).map(a=>`<option value="${a}" ${S.auditAction===a?'selected':''}>${ACT_LABEL[a]}</option>`).join('')}</select></div>
+   <div class="field"><label for="fr">Outcome</label><select class="select" id="fr" data-f="auditOutcome"><option value="">Any outcome</option>${['success','failure','denied'].map(o=>`<option value="${o}" ${S.auditOutcome===o?'selected':''}>${o[0].toUpperCase()+o.slice(1)}</option>`).join('')}</select></div>`
+   :`<div class="field"><label for="fc">Category</label><select class="select" id="fc" data-f="auditCat"><option value="">Any category</option>${CATEGORIES.map(c=>`<option value="${c}">${c}</option>`).join('')}</select></div>`}
+   <div class="field"><label for="ff">From (UTC)</label><input class="input" type="datetime-local" id="ff" data-f="auditFrom" value="${S.auditFrom}"></div>
+   <div class="field"><label for="ft">To (UTC)</label><input class="input" type="datetime-local" id="ft" data-f="auditTo" value="${S.auditTo}"></div>
+   <button class="btn btn-secondary btn-sm" style="height:30px">${ic('filter','sm')}Apply</button>
+   ${plat&&sec?`<label class="toggle-row" style="margin-left:auto"><button type="button" class="switch brand" role="switch" aria-checked="${S.proposed}" data-act="proposed" aria-label="Preview proposed username field"></button>Preview proposed <span class="mono">actor_username</span></label>`:''}</form>
+  ${chips.length?`<div class="chips-active"><span>Filters:</span>${chips.map(([k,l])=>`<button class="fchip" data-act="clear-f" data-v="${k}" aria-label="Remove filter ${esc(l)}">${esc(l)}${ic('x','xs')}</button>`).join('')}<button class="btn btn-ghost btn-sm" data-act="clear-all">Clear all</button></div>`:''}
+  ${sec?simWrap(6,list.length?eventTable(list,scope)+`<div class="pager"><span>Newest first · ${list.length} shown · 50 per page</span><div class="btns"><button class="btn btn-secondary btn-sm" data-act="older" ${S.auditPage>1||list.length<5?'disabled':''}>Load older events${ic('chev','sm')}</button></div></div>`:emptyBlock('filter','No events match these filters','Try a wider time range or remove a filter.',`<button class="btn btn-secondary btn-sm" data-act="clear-all">Clear filters</button>`),emptyBlock('history','No security events yet','Events appear as people sign in and administrators make changes.'))
+   :S.sim==='loading'?skelRows(6):S.sim==='error'?errBlock():emptyBlock('db','No database activity yet','Database operations will be recorded here once database features are available (Phase 3). Each entry will show who, which database, the operation type, result, duration and affected-row count, never the SQL or data.')}
+  </div>
+  <div class="alert a-neutral">${ic('lock')}<div><b>Never recorded or shown</b><div class="never" style="margin-top:6px"><span>SQL statements</span><span>Query parameters</span><span>Query results</span><span>Record values</span><span>Passwords</span><span>TOTP secrets</span><span>Recovery codes</span><span>Session tokens</span><span>Database credentials</span></div></div></div>`}
+
+/* ---------------- Organization Admin screens ---------------- */
+const OA={
+  'oa-home'(){const recent=EVENTS.filter(e=>e.organization_id===MY_ORG.id).slice(0,6);return `${pageH(esc(MY_ORG.name),'Your organization workspace.')}
+   <div class="g g2"><div class="card"><div class="card-h"><h2 style="font-size:15px">Organization</h2>${illustr}</div><div class="card-b">${S.sim==='loading'?'<div class="stack" style="gap:10px"><div class="skel" style="width:60%"></div><div class="skel" style="width:40%"></div><div class="skel" style="width:50%"></div></div>':S.sim==='error'?errBlock():`<dl class="kv"><dt>Name</dt><dd>${esc(MY_ORG.name)}</dd><dt>Identifier</dt><dd class="mono">${MY_ORG.slug}</dd><dt>Organization ID</dt><dd>${idref(MY_ORG.id)}</dd><dt>Created</dt><dd>${fmt(MY_ORG.created_at).slice(0,10)}</dd><dt>Your role</dt><dd>${badgeRole('ORGANIZATION_ADMIN')}</dd></dl>`}</div></div>
+   ${sessionCard()}</div>
+   <div class="card"><div class="card-h"><h2 style="font-size:15px">Recent security events</h2><span class="badge b-info">${esc(MY_ORG.name)} only</span><button class="btn btn-ghost btn-sm" style="margin-left:auto" data-act="go" data-r="oa-audit">Open audit${ic('chevr','sm')}</button></div>${simWrap(4,`<div class="tw"><table class="t"><tbody>${recent.map(e=>`<tr class="click" tabindex="0" data-act="open-event" data-v="${e.id}"><td><span class="evt"><span class="ei">${ic(ACT_ICON(e.action),'sm')}</span><b>${ACT_LABEL[e.action]}</b></span></td><td>${outcome(e.outcome)}</td><td class="mono">${e.source_ip||''}</td><td class="muted" style="font-size:12px">${ago(e.occurred_at)}</td></tr>`).join('')}</tbody></table></div>`,emptyBlock('history','No events yet','Sign-ins and administrative changes in your organization will appear here.'))}</div>
+   <div class="g g2">${[['users','Developers & access','Create developers, assign permission bundles and IP allowlists.'],['db','Databases','Register databases, projects and environments; explore schemas and run queries.']].map(([i,t,d])=>`<div class="card mod phase3"><div class="mh"><span class="mi2">${ic(i)}</span><h3>${t}</h3><span class="badge b-neutral" style="margin-left:auto">Phase 3</span></div><p class="hint" style="margin:0">${d} Not available yet.</p></div>`).join('')}</div>`},
+};
+function sessionCard(){const low=S.absLeft<=600;return `<div class="card"><div class="card-h"><h2 style="font-size:15px">Your session</h2><button class="btn btn-ghost btn-sm" style="margin-left:auto" data-act="go" data-r="account">Manage${ic('chevr','sm')}</button></div><div class="card-b stack" style="gap:12px"><div class="sesscard"><div class="box ${low?'low':''}"><div class="k">Ends at the latest in</div><div class="v" data-abs>${mmss(S.absLeft)}</div><div class="hint">120-minute limit from sign-in</div></div><div class="box"><div class="k">Idle sign-out in</div><div class="v" data-idle>${mmss(S.idleLeft)}</div><div class="hint">Resets whenever StackNerve receives a request</div></div></div><p class="hint" style="margin:0">Times come from the server (<span class="mono">expires_at</span>, <span class="mono">idle_expires_at</span>). The countdown is a convenience; the server ends the session regardless.</p></div></div>`}
+function account(){return `${pageH('Session & security','Your sign-in sessions. At most 3 can be active at once; a 4th sign-in ends the oldest.')}
+  <div class="g g2">${sessionCard()}<div class="card"><div class="card-h"><h2 style="font-size:15px">Sign-in security</h2></div><div class="card-b"><dl class="kv"><dt>Username</dt><dd class="mono">${S.persona==='sa'?'platform.admin':'sample.admin'}</dd><dt>Second factor</dt><dd><span class="out-ok">${ic('checkc','sm')}Authenticator enrolled</span></dd><dt>Recovery codes</dt><dd>Saved by you at setup (not viewable again)</dd><dt>Lost your phone?</dt><dd>Use a recovery code, then ask ${S.persona==='sa'?'the platform team':'another Organization Admin'} to reset your authenticator.</dd></dl></div></div></div>
+  <div class="card"><div class="card-h"><h2 style="font-size:15px">Active sessions</h2><span class="count">${SESSIONS.length} of 3</span>${illustr}</div>${simWrap(5,`<div class="tw"><table class="t"><thead><tr><th>Session</th><th>Source IP</th><th>Signed in</th><th>Last activity</th><th>Ends at the latest</th><th><span class="sr">Action</span></th></tr></thead><tbody>${SESSIONS.map(s=>`<tr><td>${s.current?`<span class="badge b-ok"><span class="dot"></span>This session</span>`:idref(s.id)}</td><td class="mono">${s.source_ip}</td><td class="muted">${fmt(s.created_at).slice(11)}</td><td class="muted">${ago(s.last_seen_at)}</td><td class="muted">${fmt(s.expires_at).slice(11)}</td><td class="r">${s.current?`<button class="btn btn-secondary btn-sm" data-act="logout">${ic('logout','sm')}Sign out</button>`:`<button class="btn btn-danger-soft btn-sm" data-act="end-session">End session</button>`}</td></tr>`).join('')}</tbody></table></div>`,emptyBlock('clock','No other sessions','Only this session is active.'))}</div>`}
+function forbidden(){return `<div class="empty err" style="padding:80px 20px"><div class="art">${ic('lock','lg')}</div><h1 tabindex="-1" style="font-size:20px">You don't have access to this page</h1><p><b>Platform audit</b> is available to Platform Super Admins. You're signed in as an Organization Admin, so the server refused the request (<span class="mono">403 forbidden</span>). Your organization's own audit is still available.</p><div class="row" style="justify-content:center"><button class="btn btn-primary btn-sm" data-act="go" data-r="oa-audit">Open your organization's audit</button><button class="btn btn-secondary btn-sm" data-act="go" data-r="oa-home">Go to overview</button></div><span class="hint mono">Request reference ${short(U(778))}</span></div>`}
+function states(){return `${pageH('UI states','How every list and form presents loading, empty, success, error and access-denied states. Use "Data state" in the prototype bar to see them on real screens.')}
+  <div class="g g2"><div class="card"><div class="card-h"><h3>Loading</h3><span class="hint">Skeleton rows; layout doesn't shift</span></div>${skelRows(4,4)}</div>
+  <div class="card"><div class="card-h"><h3>Empty</h3></div>${emptyBlock('org','No organizations yet','Create the first organization and its initial Organization Admin.',`<button class="btn btn-primary btn-sm">${ic('plus','sm')}Create organization</button>`)}</div>
+  <div class="card"><div class="card-h"><h3>Error (RFC 9457 problem)</h3></div>${errBlock()}</div>
+  <div class="card"><div class="card-h"><h3>Validation (422 validation_failed)</h3></div><div class="card-b stack" style="gap:8px"><div class="field"><label for="dx">Identifier (slug)</label><input class="input mono" id="dx" value="Example Org!" aria-invalid="true" aria-describedby="dx-e"><span class="err-msg" id="dx-e">${ic('alert','xs')}Lowercase letters, digits and hyphens only</span></div><div class="alert a-err">${ic('alert')}<div><b>An organization with this identifier already exists</b><p>409 organization_slug_taken. Choose another identifier.</p></div></div></div></div>
+  <div class="card"><div class="card-h"><h3>Success</h3></div><div class="card-b stack" style="gap:8px"><div class="alert a-ok">${ic('checkc')}<div><b>Organization created</b><p>Example Logistics is pending activation.</p></div></div><button class="btn btn-secondary btn-sm" data-act="demo-toast" style="align-self:flex-start">Show a success toast</button></div></div>
+  <div class="card"><div class="card-h"><h3>Access denied</h3></div><div class="card-b stack" style="gap:8px"><div class="alert a-err">${ic('lock')}<div><b>403 forbidden</b><p>Full-page message with a way back (see screen 16b).</p></div></div><div class="alert a-err">${ic('globe')}<div><b>403 ip_not_allowed</b><p>Full-page message (see screen 16c).</p></div></div><div class="alert a-warn">${ic('clock')}<div><b>401 unauthenticated</b><p>Session ended → "Session ended" screen (5).</p></div></div></div></div></div>`}
+
+/* ---------------- Event detail drawer ---------------- */
+function openEvent(id){const e=EVENTS.find(x=>x.id===id);if(!e)return;const kv=rows=>`<dl class="kv">${rows.filter(r=>r[1]!=null&&r[1]!=='').map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  const det=Object.entries(e.details);
+  drawer.innerHTML=`<div class="dr-h"><span class="evt"><span class="ei" style="width:36px;height:36px">${ic(ACT_ICON(e.action))}</span></span><div class="grow"><h2 id="drTitle">${ACT_LABEL[e.action]}</h2><div class="row" style="margin-top:4px">${outcome(e.outcome)}<span class="muted mono" style="font-size:12px">${fmt(e.occurred_at)}</span></div></div><button class="btn btn-ghost btn-icon btn-sm" data-act="drawer-close" aria-label="Close">${ic('x')}</button></div>
+  <div class="dr-b"><section class="dr-sec"><h3>Event</h3>${kv([['Activity',`<span class="mono">${e.action}</span>`],['Outcome',outcome(e.outcome)],['Occurred',fmt(e.occurred_at)],['Organization',orgCell(e)],['Stream position',`<span class="mono">#${e.seq}</span>`]])}</section>
+  <section class="dr-sec"><h3>Who and where</h3>${kv([['User',e.actor_user_id?actor(e)+(S.proposed?'':`<div class="hint" style="margin-top:4px">Username not in the audit contract yet (proposed <span class="mono">actor_username</span>).</div>`):'<span class="muted">No user (before sign-in)</span>'],['Source IP',e.source_ip?`<span class="mono">${e.source_ip}</span>`:'<span class="muted">—</span>'],['Target',e.target_type?`${e.target_type} ${idref(e.target_id)}`:null]])}</section>
+  <section class="dr-sec"><h3>Operation metadata</h3>${det.length?kv(det.map(([k,v])=>[DETAIL_LABEL[k]||k,k==='user_id'?idref(v):`<span class="mono">${esc(v)}</span>`])):'<p class="hint">No additional metadata for this activity.</p>'}</section>
+  <section class="dr-sec"><h3>Correlation</h3>${kv([['Event ID',idref(e.id)],['Request ID',idref(e.request_id)]])}</section>
+  <div class="redact">${ic('lock','sm')}<b>Not part of audit records</b><div class="never"><span>SQL</span><span>Parameters</span><span>Results</span><span>Passwords</span><span>TOTP secrets</span><span>Credentials</span></div><span>Audit history is append-only and hash-chained per organization. This view is read-only.</span></div></div>`;
+  drawer.showModal();}
+
+/* ---------------- Render ---------------- */
+function render(){const k=S.screen;
+  if(['login','totp','onb-setup','onb-verify','onb-password','onb-done','expired','ipdenied'].includes(k)){S.persona='signedout';root.innerHTML=renderAuth(k)}
+  else{let c;if(SA[k])c=SA[k]();else if(OA[k])c=OA[k]();else if(k==='sa-audit')c=auditView('platform');else if(k==='oa-audit')c=auditView('org');else if(k==='account')c=account();else if(k==='forbidden')c=forbidden();else if(k==='states')c=states();root.innerHTML=shell(k,c)}
+  $('#pScreen').value=SCREENS.find(s=>s[0]===k)?k:$('#pScreen').value;
+  const h=$('h1[tabindex]');if(h)h.focus({preventScroll:true});window.scrollTo(0,0)}
+function go(r){if(S.screen==='sa-org-created'&&!S.shared&&r!=='sa-org-created'){confirmDlg({title:'Leave without confirming?',body:'The temporary password can\'t be shown again. Leave only if you have shared it.',ok:'Leave anyway',tone:'warn',onOk:()=>{S.shared=true;go(r)}});return}
+  S.screen=r;S.authErr=null;S.submitting=false;S.formErr=S.screen==='sa-org-new'?S.formErr:{};render()}
+function confirmDlg(o){dlg.innerHTML=`<form method="dialog"><div class="dlg-b"><div class="dlg-h"><div class="dlg-ic ${o.tone||''}">${ic(o.icon||'alert','lg')}</div><div><h2>${o.title}</h2><p>${o.body}</p></div></div></div><div class="dlg-f"><button class="btn btn-secondary" value="cancel">${o.cancel||'Cancel'}</button><button class="btn ${o.tone==='err'?'btn-danger':'btn-primary'}" value="ok">${o.ok}</button></div></form>`;dlg.onclose=()=>{if(dlg.returnValue==='ok')o.onOk()};dlg.showModal()}
+const later=(fn,ms=700)=>{S.submitting=true;render();setTimeout(()=>{S.submitting=false;fn();render()},ms)};
+const otpVal=()=>$$('[data-otp]').map(i=>i.value).join('');
+
+/* ---------------- Events ---------------- */
+document.addEventListener('click',ev=>{const t=ev.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,v=t.dataset.v;
+  if(t.tagName==='TR'&&ev.target.closest('button'))return;
+  ({go:()=>go(t.dataset.r),'to-login':()=>{S.flowLeft=300;S.useRecovery=false;go('login')},recovery:()=>{S.useRecovery=!S.useRecovery;S.authErr=null;render()},
+   peek:()=>{const p=$('#p');p.type=p.type==='password'?'text':'password';t.setAttribute('aria-label',p.type==='password'?'Show password':'Hide password')},
+   'codes-saved':()=>{S.codesSaved=t.checked;render()},'copy-codes':()=>toast('Copied','Prototype: nothing was copied.','info'),'dl-codes':()=>toast('Download','Prototype: no file is created.','info'),
+   copy:()=>toast('Copied to clipboard','Prototype: nothing was copied.','info'),reveal:()=>{S.reveal=!S.reveal;render()},shared:()=>{S.shared=t.checked;render()},
+   'done-created':()=>{toast('Organization created','Prototype: no request was sent.');S.created=null;S.reveal=false;go('sa-orgs')},
+   'open-org':()=>{S.org=orgById(v);go('sa-org')},'org-audit':()=>{S.auditOrg=v;S.auditTab='security';go('sa-audit')},
+   'open-event':()=>openEvent(v),'drawer-close':()=>drawer.close(),'audit-tab':()=>{S.auditTab=v;render()},
+   'clear-f':()=>{S[v]='';render()},'clear-all':()=>{S.auditOrg=S.auditAction=S.auditOutcome=S.auditFrom=S.auditTo='';render()},
+   proposed:()=>{S.proposed=!S.proposed;render()},older:()=>{S.auditPage=2;toast('Older events','Prototype: the next page would load from next_cursor.','info');render()},
+   retry:()=>{S.sim='normal';syncSim();render()},logout:()=>{confirmDlg({title:'Sign out?',body:'This ends this session immediately on the server.',ok:'Sign out',icon:'logout',onOk:()=>{S.expReason='revoked';S.user='';go('login');toast('Signed out','Prototype: no request was sent.')}})},
+   'end-session':()=>confirmDlg({title:'End this session?',body:'Whoever uses it is signed out immediately.',ok:'End session',tone:'err',onOk:()=>toast('Session ended','Prototype: no request was sent.')}),
+   'side-open':()=>$('#side').classList.toggle('open'),'demo-toast':()=>toast('Saved','Prototype: no request was sent.')})[a]?.();
+});
+document.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches('tr.click')){ev.preventDefault();ev.target.click()}
+  const o=ev.target.closest('[data-otp]');if(o&&ev.key==='Backspace'&&!o.value){const p=o.parentElement.querySelectorAll('[data-otp]')[+o.dataset.otp-1];if(p)p.focus()}});
+document.addEventListener('input',ev=>{const t=ev.target;
+  if(t.dataset.otp!=null){t.value=t.value.replace(/\D/g,'').slice(-1);const all=$$('[data-otp]');if(t.value&&all[+t.dataset.otp+1])all[+t.dataset.otp+1].focus()}
+  if(t.dataset.bind){S[t.dataset.bind]=t.value;const pos=t.selectionStart,id=t.id;render();const n=$('#'+id);if(n){n.focus();n.setSelectionRange(pos,pos)}}
+  if(t.dataset.bindForm){const k=t.dataset.bindForm;S.form[k]=t.value;if(k==='slug')S.form.slugEdited=true;if(k==='name'&&!S.form.slugEdited){S.form.slug=t.value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,63);const s=$('#fs');if(s)s.value=S.form.slug}}
+});
+document.addEventListener('paste',ev=>{const o=ev.target.closest('[data-otp]');if(!o)return;ev.preventDefault();const d=(ev.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,6);$$('[data-otp]').forEach((i,k)=>i.value=d[k]||'');});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.f){S[t.dataset.f]=t.value;render()}});
+document.addEventListener('submit',ev=>{const f=ev.target.dataset.form;if(!f)return;ev.preventDefault();
+  if(f==='login'){const u=$('#u').value.trim().toLowerCase(),p=$('#p').value;S.user=u;if(!u||!p){S.authErr={t:'Enter your username and password',p:'Both are required.'};render();return}
+    later(()=>{if(u==='locked.user'){S.retry=60;S.authErr=null}else if(u==='platform.admin'||u==='sample.admin'){S.flowLeft=300;S.screen='totp';S.authErr=null}else if(u==='new.admin'){S.flowLeft=900;S.codesSaved=false;S.screen='onb-setup';S.authErr=null}else S.authErr={t:'Username or password is incorrect',p:'If you were given a temporary password, it may have expired or already been used. Ask your administrator for a new one.'}})}
+  if(f==='totp'){const val=S.useRecovery?$('#rc').value.trim():otpVal();if(S.useRecovery?!/^[A-Z2-9]{5}-[A-Z2-9]{5}$/i.test(val):!/^\d{6}$/.test(val)){S.authErr={t:S.useRecovery?'Enter a recovery code like XXXXX-XXXXX':'Enter all 6 digits',p:'Nothing was sent yet.'};render();return}
+    later(()=>{if(val==='000000'){S.authErr={t:'That code didn\'t work',p:'Check that your phone\'s time is correct, or wait for the next code. After 5 wrong codes you start again.'}}else{S.persona=S.user==='platform.admin'?'sa':'oa';S.absLeft=120*60;S.idleLeft=30*60;S.screen=S.persona==='sa'?'sa-home':'oa-home';S.authErr=null;toast('Signed in','Prototype: no request was sent.')}})}
+  if(f==='onb-verify'){const val=otpVal();if(!/^\d{6}$/.test(val)){S.authErr={t:'Enter all 6 digits',p:'Nothing was sent yet.'};render();return}later(()=>{if(val==='000000')S.authErr={t:'That code didn\'t work',p:'Make sure you scanned the QR code shown here and your phone\'s time is correct.'};else{S.authErr=null;S.pwd=S.pwd2='';S.screen='onb-password'}})}
+  if(f==='onb-password'){later(()=>{S.screen='onb-done'})}
+  if(f==='org-new'){const x=S.form,e={};if(!x.name.trim())e.name='Enter a name';if(!/^[a-z0-9][a-z0-9-]{1,62}$/.test(x.slug))e.slug='Lowercase letters, digits and hyphens, 2–63 characters, starting with a letter or digit';if(!/^[a-z][a-z0-9._-]{2,63}$/.test(x.username))e.username='Start with a letter; use a–z, 0–9, dot, dash or underscore; 3–64 characters';if(!x.display.trim())e.display='Enter a display name';S.formErr=e;if(Object.keys(e).length){render();const first=$('[aria-invalid="true"]');if(first)first.focus();return}
+    later(()=>{if(S.sim==='error'){S.formErr={_form:{t:'Service temporarily unavailable',p:'503 service_unavailable. Nothing was created; you can safely try again (the same Idempotency-Key is reused).'}};return}
+      if(x.slug==='example-org'){S.formErr={slug:'An organization with this identifier already exists (409 organization_slug_taken)'};return}
+      if(x.username==='sample.admin'){S.formErr={username:'This username is already taken on the platform (409 username_taken)'};return}
+      S.created={name:x.name,slug:x.slug,username:x.username};S.shared=false;S.reveal=false;S.form={name:'',slug:'',slugEdited:false,username:'',display:''};S.screen='sa-org-created'},900)}
+  if(f==='audit'){toast('Filters applied','Prototype: filters run against the illustrative events.','info')}
+});
+
+/* ---------------- Prototype bar ---------------- */
+const sel=$('#pScreen');sel.innerHTML=SCREENS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+sel.addEventListener('change',()=>{const [k,,p]=SCREENS.find(s=>s[0]===sel.value);S.shared=true;
+  if(k==='event'){S.persona='sa';S.screen='sa-audit';render();openEvent(EVENTS[5].id);return}
+  if(k==='onb-setup-oa'){S.user='new.admin';S.flowLeft=900;S.codesSaved=false;S.screen='onb-setup';render();return}
+  if(p!=='signedout')S.persona=p;if(k==='sa-org')S.org=ORGS[0];if(k==='sa-org-created'){S.created={name:'Demo Logistics Ltd',slug:'demo-logistics',username:'dl.admin'};S.shared=false}
+  if(['totp','onb-verify','onb-password','onb-done'].includes(k)&&!S.user)S.user='sample.admin';
+  S.screen=k;S.authErr=null;render()});
+function syncSim(){$$('#pSim button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sim===S.sim))}
+$('#pSim').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.sim=b.dataset.sim;syncSim();render()});
+$('#pNotes').addEventListener('click',ev=>{S.notes=!S.notes;ev.currentTarget.setAttribute('aria-pressed',S.notes);render()});
+$('#pSession').addEventListener('change',ev=>{const v=ev.target.value;ev.target.value='';if(S.persona==='signedout'){S.persona='oa';S.screen='oa-home'}
+  if(v==='warn'){S.absLeft=5*60;render()}
+  if(v==='idle'){S.idleLeft=120;render();dlg.innerHTML=`<form method="dialog"><div class="dlg-b"><div class="dlg-h"><div class="dlg-ic warn">${ic('clock','lg')}</div><div><h2>Are you still there?</h2><p>You'll be signed out in <b class="num" id="idleDlg">${mmss(S.idleLeft)}</b> because nothing has happened for a while. Staying signed in doesn't extend the 120-minute limit.</p></div></div></div><div class="dlg-f"><button class="btn btn-secondary" value="out">Sign out</button><button class="btn btn-primary" value="stay" autofocus>Stay signed in</button></div></form>`;dlg.onclose=()=>{if(dlg.returnValue==='stay'){S.idleLeft=30*60;toast('Still signed in','Prototype: this would send GET /api/v1/auth/session.','info');render()}else{S.expReason='revoked';go('login')}};dlg.showModal()}
+  if(v.startsWith('exp-')){S.expReason=v.slice(4);if(dlg.open)dlg.close();if(drawer.open)drawer.close();go('expired')}
+  if(v==='forbidden'){S.persona='oa';go('forbidden')}
+  if(v==='ipdenied'){if(dlg.open)dlg.close();go('ipdenied')}
+});
+$$('[data-theme-set]').forEach(b=>b.addEventListener('click',()=>{document.documentElement.dataset.theme=b.dataset.themeSet;$$('[data-theme-set]').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+
+/* ---------------- Clocks (illustrative countdowns) ---------------- */
+setInterval(()=>{if(S.persona!=='signedout'&&!['login','totp','onb-setup','onb-verify','onb-password','onb-done','expired','ipdenied'].includes(S.screen)){S.absLeft--;S.idleLeft--;
+    if(S.absLeft<=0){S.expReason='absolute';go('expired');return}if(S.idleLeft<=0){S.expReason='idle';if(dlg.open)dlg.close();go('expired');return}
+    const a=$('#absLeft');if(a)a.textContent=mmss(S.absLeft);const i=$('#idleLeft');if(i)i.textContent=mmss(S.idleLeft);$$('[data-abs]').forEach(x=>x.textContent=mmss(S.absLeft));$$('[data-idle]').forEach(x=>x.textContent=mmss(S.idleLeft));const d=$('#idleDlg');if(d)d.textContent=mmss(S.idleLeft)}
+  if(['totp','onb-setup','onb-verify','onb-password'].includes(S.screen)){S.flowLeft--;const f=$('#flowLeft');if(f)f.textContent=mmss(S.flowLeft);if(S.flowLeft<=0){S.flowLeft=300;S.authErr={t:'This step expired',p:'For security, each step must be finished in time. Sign in again to continue.'};S.screen='login';render()}}
+  if(S.retry>0){S.retry--;const r=$('#retryLeft');if(r)r.textContent=S.retry;if(S.retry===0)render()}
+},1000);
+
+render();
+})();
+</script>
+</body>
+</html>

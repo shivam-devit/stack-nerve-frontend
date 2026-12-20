@@ -1,0 +1,323 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Approved StackNerve design tokens (design-preview/phase-2-admin-auth-preview.html).
+   Light is the default; `.dark` on <html> switches every token. */
+@custom-variant dark (&:is(.dark *));
+@custom-variant nav-open (&:where([data-nav-open] *));
+
+:root {
+  --canvas: #f4f5f7;
+  --surface: #ffffff;
+  --panel: #f8f9fb;
+  --sunken: #f1f3f6;
+  --hover: #f2f4f7;
+  --selected: #edf1ff;
+  --line: #e4e7ec;
+  --line-subtle: #eef0f3;
+  --line-strong: #8992a3;
+  --text: #0d1321;
+  --text-2: #475266;
+  --text-3: #5d6779;
+  --brand: #2f55e4;
+  --brand-hover: #2445c2;
+  --brand-subtle: #edf1ff;
+  --brand-text: #2445c2;
+  --brand-ring: rgb(47 85 228 / 0.3);
+  --ai: #6a35d9;
+  --ai-text: #5b2bc4;
+  --ai-subtle: #f3eeff;
+  --ai-border: #dccdff;
+  --ok: #0b7a55;
+  --ok-bg: #e6f6ef;
+  --ok-border: #b5e3cf;
+  --warn: #a8480a;
+  --warn-bg: #fef3e6;
+  --warn-border: #f5cc9c;
+  --err: #c4271c;
+  --err-bg: #fdecea;
+  --err-border: #f4b8b2;
+  --err-solid: #d02b20;
+  --plat: #0d1321;
+  --plat-text: #ffffff;
+  --sh-xs: 0 1px 2px rgb(13 19 33 / 0.05);
+  --sh-sm: 0 1px 2px rgb(13 19 33 / 0.05), 0 1px 3px rgb(13 19 33 / 0.06);
+  --sh-md: 0 4px 12px rgb(13 19 33 / 0.07), 0 1px 3px rgb(13 19 33 / 0.05);
+  --sh-lg: 0 20px 48px rgb(13 19 33 / 0.16), 0 4px 12px rgb(13 19 33 / 0.06);
+  --skel-a: #eceff3;
+  --skel-b: #f6f7f9;
+  --scrim: rgb(13 19 33 / 0.4);
+
+  /* shadcn/ui variables mapped onto the StackNerve tokens */
+  --background: var(--surface);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: var(--brand);
+  --primary-foreground: #ffffff;
+  --secondary: var(--sunken);
+  --secondary-foreground: var(--text);
+  --muted: var(--sunken);
+  --muted-foreground: var(--text-3);
+  --accent: var(--hover);
+  --accent-foreground: var(--text);
+  --destructive: var(--err);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--brand);
+  --radius: 0.5rem;
+}
+
+.dark {
+  --canvas: #0b0e14;
+  --surface: #121721;
+  --panel: #171d29;
+  --sunken: #0f131b;
+  --hover: #1a2130;
+  --selected: #1b2645;
+  --line: #232a37;
+  --line-subtle: #1c2230;
+  --line-strong: #5d687d;
+  --text: #e9edf4;
+  --text-2: #aab3c4;
+  --text-3: #8b95a8;
+  --brand: #3c61f0;
+  --brand-hover: #5274ff;
+  --brand-subtle: #1b2645;
+  --brand-text: #8fa6ff;
+  --brand-ring: rgb(124 149 255 / 0.4);
+  --ai: #7c4dff;
+  --ai-text: #b79cff;
+  --ai-subtle: #221a3d;
+  --ai-border: #3e2f70;
+  --ok: #4fd3a0;
+  --ok-bg: #0f2a22;
+  --ok-border: #1e4d3d;
+  --warn: #ffb86b;
+  --warn-bg: #2e2010;
+  --warn-border: #5a3d1a;
+  --err: #ff8a80;
+  --err-bg: #341615;
+  --err-border: #5e2622;
+  --plat: #e9edf4;
+  --plat-text: #0b0e14;
+  --sh-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --sh-sm: 0 1px 3px rgb(0 0 0 / 0.45);
+  --sh-md: 0 6px 16px rgb(0 0 0 / 0.45);
+  --sh-lg: 0 24px 56px rgb(0 0 0 / 0.6);
+  --skel-a: #1a2030;
+  --skel-b: #222a3b;
+  --scrim: rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "Cascadia Code", Consolas, monospace;
+  --font-heading: var(--font-sans);
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-panel: var(--panel);
+  --color-sunken: var(--sunken);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-line: var(--line);
+  --color-line-subtle: var(--line-subtle);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--text);
+  --color-ink-2: var(--text-2);
+  --color-ink-3: var(--text-3);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-brand-text: var(--brand-text);
+  --color-ai: var(--ai);
+  --color-ai-text: var(--ai-text);
+  --color-ai-subtle: var(--ai-subtle);
+  --color-ai-border: var(--ai-border);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-border: var(--ok-border);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-border: var(--warn-border);
+  --color-err: var(--err);
+  --color-err-bg: var(--err-bg);
+  --color-err-border: var(--err-border);
+  --color-err-solid: var(--err-solid);
+  --color-plat: var(--plat);
+  --color-plat-text: var(--plat-text);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --shadow-xs: var(--sh-xs);
+  --shadow-sm: var(--sh-sm);
+  --shadow-md: var(--sh-md);
+  --shadow-lg: var(--sh-lg);
+
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+}
+
+@layer base {
+  * {
+    @apply border-line;
+  }
+  html {
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-canvas text-ink;
+    font-size: 14px;
+    line-height: 1.5;
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1 {
+    font-size: 24px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  h2 {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .mono {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-variant-ligatures: none;
+  }
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .skel {
+    height: 10px;
+    border-radius: 5px;
+    background: linear-gradient(90deg, var(--skel-a) 25%, var(--skel-b) 50%, var(--skel-a) 75%);
+    background-size: 200% 100%;
+    animation: sn-skel 1.4s linear infinite;
+  }
+  .kv {
+    display: grid;
+    grid-template-columns: minmax(120px, 180px) minmax(0, 1fr);
+    font-size: 13px;
+  }
+  .kv > dt {
+    color: var(--text-3);
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line-subtle);
+  }
+  .kv > dd {
+    margin: 0;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line-subtle);
+    overflow-wrap: anywhere;
+  }
+  .kv > :nth-last-child(-n + 2) {
+    border-bottom: 0;
+  }
+  @media (max-width: 640px) {
+    .kv {
+      grid-template-columns: 1fr;
+    }
+    .kv > dt {
+      border: 0;
+      padding-bottom: 0;
+    }
+  }
+  .auth-art {
+    background:
+      radial-gradient(1200px 600px at 10% 0%, #2f55e4 0%, transparent 55%),
+      radial-gradient(900px 500px at 100% 100%, #6a35d9 0%, transparent 55%), #0b1020;
+  }
+  .auth-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: linear-gradient(180deg, #000 0, transparent 85%);
+    pointer-events: none;
+  }
+  .select-chevron {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238992A3' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+  .logo-mark {
+    background: linear-gradient(140deg, #2f55e4 0%, #6a35d9 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.25),
+      0 2px 6px rgb(47 85 228 / 0.35);
+  }
+}
+
+@keyframes sn-skel {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
