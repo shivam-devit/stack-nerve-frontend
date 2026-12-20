@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StackNerve — Phase 3 preview: Database operations</title>
+<style>
+/* ======================================================================
+   StackNerve Phase 2 frontend preview: admin, organization and audit
+   (Stage A, pending approval). Tokens and components reuse the approved
+   phase-2-admin-auth-preview.html. No backend, no requests, no storage.
+   ====================================================================== */
+:root{
+  --font:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  --fs-11:11px;--fs-12:12px;--fs-13:13px;--fs-14:14px;--fs-16:16px;--fs-18:18px;--fs-20:20px;--fs-24:24px;--fs-28:28px;
+  --r-xs:4px;--r-sm:6px;--r-md:8px;--r-lg:12px;--r-xl:16px;--r-full:999px;
+  --h-sm:28px;--h-md:34px;--h-lg:40px;--row:40px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+[data-theme="light"]{
+  color-scheme:light;
+  --canvas:#F4F5F7;--surface:#FFFFFF;--panel:#F8F9FB;--sunken:#F1F3F6;--hover:#F2F4F7;--selected:#EDF1FF;
+  --border:#E4E7EC;--border-subtle:#EEF0F3;--border-strong:#8992A3;
+  --text:#0D1321;--text-2:#475266;--text-3:#5D6779;
+  --brand:#2F55E4;--brand-hover:#2445C2;--brand-subtle:#EDF1FF;--brand-text:#2445C2;--brand-ring:rgba(47,85,228,.30);
+  --ai:#6A35D9;--ai-text:#5B2BC4;--ai-subtle:#F3EEFF;--ai-border:#DCCDFF;
+  --ok:#0B7A55;--ok-bg:#E6F6EF;--ok-border:#B5E3CF;
+  --warn:#A8480A;--warn-bg:#FEF3E6;--warn-border:#F5CC9C;
+  --err:#C4271C;--err-bg:#FDECEA;--err-border:#F4B8B2;--err-solid:#D02B20;
+  --plat:#0D1321;--plat-text:#FFFFFF;
+  --sh-xs:0 1px 2px rgba(13,19,33,.05);
+  --sh-sm:0 1px 2px rgba(13,19,33,.05),0 1px 3px rgba(13,19,33,.06);
+  --sh-md:0 4px 12px rgba(13,19,33,.07),0 1px 3px rgba(13,19,33,.05);
+  --sh-lg:0 20px 48px rgba(13,19,33,.16),0 4px 12px rgba(13,19,33,.06);
+  --skel-a:#ECEFF3;--skel-b:#F6F7F9;--scrim:rgba(13,19,33,.40);
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --canvas:#0B0E14;--surface:#121721;--panel:#171D29;--sunken:#0F131B;--hover:#1A2130;--selected:#1B2645;
+  --border:#232A37;--border-subtle:#1C2230;--border-strong:#5D687D;
+  --text:#E9EDF4;--text-2:#AAB3C4;--text-3:#8B95A8;
+  --brand:#3C61F0;--brand-hover:#5274FF;--brand-subtle:#1B2645;--brand-text:#8FA6FF;--brand-ring:rgba(124,149,255,.40);
+  --ai:#7C4DFF;--ai-text:#B79CFF;--ai-subtle:#221A3D;--ai-border:#3E2F70;
+  --ok:#4FD3A0;--ok-bg:#0F2A22;--ok-border:#1E4D3D;
+  --warn:#FFB86B;--warn-bg:#2E2010;--warn-border:#5A3D1A;
+  --err:#FF8A80;--err-bg:#341615;--err-border:#5E2622;--err-solid:#D02B20;
+  --plat:#E9EDF4;--plat-text:#0B0E14;
+  --sh-xs:0 1px 2px rgba(0,0,0,.4);--sh-sm:0 1px 3px rgba(0,0,0,.45);--sh-md:0 6px 16px rgba(0,0,0,.45);--sh-lg:0 24px 56px rgba(0,0,0,.6);
+  --skel-a:#1A2030;--skel-b:#222A3B;--scrim:rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);font-size:var(--fs-14);line-height:1.5;color:var(--text);background:var(--canvas);-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+h1,h2,h3,h4,p{margin:0}
+h1{font-size:var(--fs-24);font-weight:650;letter-spacing:-.02em;line-height:1.25}
+h2{font-size:var(--fs-18);font-weight:600;letter-spacing:-.01em}
+h3{font-size:var(--fs-14);font-weight:600}
+a{color:var(--brand-text)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:var(--r-sm)}
+.mono{font-family:var(--mono);font-size:12.5px;font-variant-ligatures:none}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--text-3)}.sec{color:var(--text-2)}
+.eyebrow{font-size:var(--fs-11);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+[hidden]{display:none!important}
+h1[tabindex="-1"]:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+svg.i.xs{width:12px;height:12px}svg.i.sm{width:14px;height:14px}svg.i.lg{width:20px;height:20px}svg.i.xl{width:24px;height:24px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:16px}
+.grow{flex:1;min-width:0}
+.g{display:grid;gap:16px}.g>*{min-width:0}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* ---------- Primitives ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--h-md);padding:0 12px;border-radius:var(--r-md);font-size:var(--fs-13);font-weight:550;border:1px solid transparent;cursor:pointer;white-space:nowrap;transition:background .15s var(--ease),border-color .15s,box-shadow .15s;text-decoration:none;user-select:none}
+.btn-primary{background:var(--brand);color:#fff;box-shadow:var(--sh-xs),inset 0 1px 0 rgba(255,255,255,.14)}
+.btn-primary:hover{background:var(--brand-hover)}
+.btn-secondary{background:var(--surface);border-color:var(--border);color:var(--text);box-shadow:var(--sh-xs)}
+.btn-secondary:hover{background:var(--hover);border-color:var(--border-strong)}
+.btn-ghost{background:transparent;color:var(--text-2)}
+.btn-ghost:hover{background:var(--hover);color:var(--text)}
+.btn-danger{background:var(--err-solid);color:#fff}
+.btn-danger:hover{filter:brightness(.92)}
+.btn-danger-soft{background:var(--err-bg);color:var(--err);border-color:var(--err-border)}
+.btn-sm{height:var(--h-sm);padding:0 10px;font-size:var(--fs-12);border-radius:var(--r-sm)}
+.btn-lg{height:var(--h-lg);padding:0 16px;font-size:var(--fs-14)}
+.btn-block{width:100%}
+.btn-icon{width:var(--h-md);padding:0}.btn-icon.btn-sm{width:var(--h-sm)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+.kbd{font-family:var(--mono);font-size:10.5px;line-height:16px;padding:0 5px;border-radius:4px;border:1px solid var(--border);background:var(--surface);color:var(--text-3)}
+.badge{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:var(--r-full);font-size:var(--fs-12);font-weight:550;white-space:nowrap;border:1px solid transparent}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-border)}
+.b-warn{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-border)}
+.b-err{color:var(--err);background:var(--err-bg);border-color:var(--err-border)}
+.b-info{color:var(--brand-text);background:var(--brand-subtle);border-color:color-mix(in srgb,var(--brand) 25%,transparent)}
+.b-neutral{color:var(--text-2);background:var(--sunken);border-color:var(--border)}
+.b-plat{color:var(--plat-text);background:var(--plat);border-color:var(--plat)}
+.b-proto{color:var(--ai-text);background:var(--ai-subtle);border-color:var(--ai-border);border-style:dashed}
+.env{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;font-size:11px;font-weight:700;letter-spacing:.04em;font-family:var(--mono);border:1px solid}
+.env-DEV{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-border)}
+.env-UAT{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-border)}
+.env-PROD{color:var(--err);background:var(--err-bg);border-color:var(--err-border)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-xs)}
+.card-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.card-b{padding:16px}
+.inset{background:var(--panel);border:1px solid var(--border-subtle);border-radius:var(--r-md)}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label,.lbl{font-size:var(--fs-13);font-weight:550}
+.req{color:var(--err);margin-left:2px}
+.hint{font-size:var(--fs-12);color:var(--text-3)}
+.err-msg{font-size:var(--fs-12);color:var(--err);font-weight:500;display:flex;gap:5px;align-items:center}
+.ok-msg{font-size:var(--fs-12);color:var(--ok);font-weight:500;display:flex;gap:5px;align-items:center}
+.input,.select,textarea.input{height:var(--h-md);width:100%;border:1px solid var(--border-strong);border-radius:var(--r-md);padding:0 10px;font:inherit;font-size:var(--fs-13);color:var(--text);background:var(--surface);transition:border-color .15s,box-shadow .15s}
+.input-lg{height:var(--h-lg);font-size:var(--fs-14)}
+.input::placeholder{color:var(--text-3)}
+.input:focus,.select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-ring)}
+.input[aria-invalid="true"]{border-color:var(--err);box-shadow:0 0 0 3px color-mix(in srgb,var(--err) 16%,transparent)}
+.input[disabled],.input[readonly]{background:var(--sunken);color:var(--text-2);border-color:var(--border)}
+.select{appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238992A3' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+.input-wrap{position:relative;display:flex;align-items:center}
+.input-wrap>svg{position:absolute;left:10px;color:var(--text-3);pointer-events:none}
+.input-wrap .input{padding-left:32px}
+.input-wrap .suffix{position:absolute;right:4px}
+.seg{display:inline-flex;padding:2px;border-radius:var(--r-md);background:var(--sunken);border:1px solid var(--border);gap:2px}
+.seg button{height:26px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--text-2);font-size:var(--fs-12);font-weight:550;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:var(--sh-sm)}
+.check{appearance:none;width:16px;height:16px;border-radius:4px;border:1.5px solid var(--border-strong);background:var(--surface);display:inline-grid;place-items:center;margin:0;cursor:pointer;flex:none}
+.check:checked{background:var(--brand);border-color:var(--brand);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 8.5 2.5 2.5L12 5.5'/%3E%3C/svg%3E")}
+.check:disabled{opacity:.45;cursor:not-allowed}
+.check:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.check-row{display:flex;gap:10px;align-items:flex-start;font-size:var(--fs-13);cursor:pointer}
+.check-row .check{margin-top:2px}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.tabs button{position:relative;height:40px;padding:0 2px;border:0;background:none;color:var(--text-3);font-weight:550;font-size:var(--fs-13);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected="true"]{color:var(--text)}
+.tabs button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--brand)}
+.count{font-size:var(--fs-11);font-weight:600;padding:0 6px;border-radius:var(--r-full);background:var(--sunken);color:var(--text-2);line-height:18px}
+.alert{display:flex;gap:10px;padding:10px 12px;border-radius:var(--r-md);border:1px solid;font-size:var(--fs-13);align-items:flex-start}
+.alert>svg{margin-top:2px}
+.alert b{display:block;font-weight:600}
+.alert p{color:var(--text-2)}
+.a-ok{background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok)}
+.a-warn{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn)}
+.a-err{background:var(--err-bg);border-color:var(--err-border);color:var(--err)}
+.a-info{background:var(--brand-subtle);border-color:color-mix(in srgb,var(--brand) 25%,transparent);color:var(--brand-text)}
+.a-neutral{background:var(--panel);border-color:var(--border);color:var(--text-2)}
+.a-proto{background:var(--ai-subtle);border-color:var(--ai-border);border-style:dashed;color:var(--ai-text)}
+.skel{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--skel-a) 25%,var(--skel-b) 50%,var(--skel-a) 75%);background-size:200% 100%;animation:sk 1.4s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;animation:rot .8s linear infinite;flex:none}
+@keyframes rot{to{transform:rotate(360deg)}}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:40px 20px}
+.empty .art{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--border);box-shadow:0 0 0 6px var(--panel);color:var(--text-3);margin-bottom:8px}
+.empty.err .art{color:var(--err);background:var(--err-bg);border-color:var(--err-border);box-shadow:0 0 0 6px var(--err-bg)}
+.empty p{color:var(--text-2);font-size:var(--fs-13);max-width:380px}
+.kv{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,1fr);gap:0;font-size:var(--fs-13)}
+.kv dt{color:var(--text-3);padding:8px 0;border-bottom:1px solid var(--border-subtle)}
+.kv dd{margin:0;padding:8px 0;border-bottom:1px solid var(--border-subtle);overflow-wrap:anywhere}
+.kv>:nth-last-child(-n+2){border-bottom:0}
+
+/* ---------- Prototype control bar ---------- */
+.proto{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;background:#141A26;color:#C9D2E0;font-size:12px;border-bottom:2px dashed #6A35D9}
+.proto .ptag{display:inline-flex;align-items:center;gap:6px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11px;color:#D3B8FF}
+.proto label{display:inline-flex;align-items:center;gap:6px}
+.proto select,.proto button{height:28px;border-radius:6px;border:1px solid #3A4458;background:#1E2535;color:#E9EDF4;font-size:12px;padding:0 8px;cursor:pointer}
+.proto select:focus-visible,.proto button:focus-visible{outline:2px solid #B79CFF;outline-offset:1px}
+.proto button[aria-pressed="true"]{background:#3C2B6E;border-color:#7C4DFF}
+.proto .grp{display:inline-flex;gap:2px}
+.proto .sp{flex:1}
+.proto .note{color:#8B95A8}
+
+/* ---------- Auth layout ---------- */
+.auth{min-height:calc(100vh - 46px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.auth-art{position:relative;overflow:hidden;background:radial-gradient(1200px 600px at 10% 0%,#2F55E4 0%,transparent 55%),radial-gradient(900px 500px at 100% 100%,#6A35D9 0%,transparent 55%),#0B1020;color:#E9EDF4;padding:48px;display:flex;flex-direction:column}
+.auth-art::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:32px 32px;mask-image:linear-gradient(180deg,#000 0,transparent 85%);pointer-events:none}
+.auth-art>*{position:relative;z-index:1}
+.auth-art h2{font-size:34px;line-height:1.15;letter-spacing:-.025em;font-weight:650;margin-top:auto;max-width:440px}
+.auth-art p{color:#AFC0DA;margin-top:12px;max-width:420px}
+.auth-art ul{list-style:none;padding:0;margin:28px 0 0;display:flex;flex-direction:column;gap:12px}
+.auth-art li{display:flex;gap:10px;align-items:center;color:#D6DEEB;font-size:13px}
+.auth-art li span{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+.auth-art .foot{margin-top:40px;font-size:12px;color:#8796B4}
+.auth-main{display:flex;align-items:center;justify-content:center;padding:40px 24px;background:var(--surface)}
+.auth-card{width:100%;max-width:420px;display:flex;flex-direction:column;gap:20px}
+.auth-card .head{display:flex;flex-direction:column;gap:6px}
+.auth-card .head p{color:var(--text-2)}
+.auth-icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--brand-subtle);color:var(--brand-text);border:1px solid color-mix(in srgb,var(--brand) 25%,transparent);margin-bottom:6px}
+.auth-icon.err{background:var(--err-bg);color:var(--err);border-color:var(--err-border)}
+.auth-icon.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-border)}
+.auth-icon.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-border)}
+.logo{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(140deg,#2F55E4 0%,#6A35D9 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px rgba(47,85,228,.35);color:#fff;flex:none}
+.logo svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.wordmark{font-weight:700;font-size:15px;letter-spacing:-.02em}
+.otp{display:flex;gap:8px;justify-content:space-between}
+.otp input{width:100%;max-width:52px;height:56px;text-align:center;font-family:var(--mono);font-size:22px;font-weight:600;border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--surface);color:var(--text)}
+.otp input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-ring)}
+.otp .gap{width:8px;flex:none}
+.otp.bad input{border-color:var(--err)}
+.stepper{display:flex;gap:6px;align-items:center}
+.stepper .st{flex:1;display:flex;flex-direction:column;gap:6px}
+.stepper .bar{height:4px;border-radius:4px;background:var(--border)}
+.stepper .st.done .bar,.stepper .st.cur .bar{background:var(--brand)}
+.stepper .st span{font-size:11px;font-weight:600;color:var(--text-3)}
+.stepper .st.cur span{color:var(--brand-text)}
+.qr-wrap{display:flex;gap:16px;align-items:center;padding:16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--panel)}
+.qr{width:148px;height:148px;background:#fff;border-radius:10px;padding:8px;border:1px solid var(--border);flex:none;position:relative}
+.qr .lab{position:absolute;inset:auto 0 -22px 0;text-align:center;font-size:10px;color:var(--text-3)}
+.secret-key{font-family:var(--mono);font-size:13px;letter-spacing:.08em;padding:6px 8px;border-radius:6px;background:var(--surface);border:1px dashed var(--border-strong);word-break:break-all}
+.rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:var(--fs-12)}
+.rules li{display:flex;gap:6px;align-items:center;color:var(--text-3)}
+.rules li.ok{color:var(--ok)}
+.codes{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:12px;border-radius:var(--r-lg);background:var(--panel);border:1px solid var(--border)}
+.codes span{font-family:var(--mono);font-size:13px;padding:6px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--border-subtle);text-align:center;letter-spacing:.06em}
+
+/* ---------- App shell ---------- */
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:calc(100vh - 46px)}
+.side{display:flex;flex-direction:column;gap:14px;padding:14px 12px;position:sticky;top:46px;height:calc(100vh - 46px);overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 6px}
+.scope{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--border);box-shadow:var(--sh-xs)}
+.scope .av{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.scope .t{font-weight:600;font-size:var(--fs-13);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scope .s{font-size:var(--fs-11);color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scope.platform{background:var(--plat);border-color:var(--plat);color:var(--plat-text)}
+.scope.platform .s{color:color-mix(in srgb,var(--plat-text) 70%,transparent)}
+.navg{display:flex;flex-direction:column;gap:1px}
+.navg .eyebrow{padding:0 8px 4px}
+.nl{display:flex;align-items:center;gap:10px;height:34px;padding:0 8px;border-radius:var(--r-md);color:var(--text-2);text-decoration:none;font-weight:500;font-size:var(--fs-13);border:1px solid transparent;background:none;width:100%;cursor:pointer;text-align:left}
+.nl:hover{background:var(--hover);color:var(--text)}
+.nl[aria-current="page"]{background:var(--surface);color:var(--text);border-color:var(--border);box-shadow:var(--sh-xs);font-weight:600}
+.nl[aria-current="page"] svg{color:var(--brand-text)}
+.nl .count{margin-left:auto}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.sess{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--border-subtle);font-size:var(--fs-12);color:var(--text-2)}
+.sess b{color:var(--text);font-weight:600}
+.sess.low{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn)}
+.sess.low b{color:var(--warn)}
+.meter{height:4px;border-radius:4px;background:var(--border);overflow:hidden;margin-top:4px}
+.meter i{display:block;height:100%;background:var(--brand);border-radius:4px;transition:width 1s linear}
+.sess.low .meter i{background:var(--warn)}
+.user{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--r-md);border:0;background:none;cursor:pointer;width:100%;text-align:left}
+.user:hover{background:var(--hover)}
+.uav{width:28px;height:28px;border-radius:50%;background:linear-gradient(140deg,#3C4A66,#1B2333);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;flex:none}
+.main{min-width:0;margin:8px 8px 8px 0;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--sh-sm);display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;min-height:54px;padding:0 20px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.crumbs{display:flex;align-items:center;gap:6px;font-size:var(--fs-13);color:var(--text-3);min-width:0;flex-wrap:wrap}
+.crumbs button{border:0;background:none;padding:2px 4px;border-radius:4px;color:var(--text-2);cursor:pointer;font-size:var(--fs-13)}
+.crumbs button:hover{background:var(--hover);color:var(--text)}
+.crumbs .cur{color:var(--text);font-weight:600}
+.crumbs .sl{color:var(--border-strong)}
+.top .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.scope-strip{display:flex;align-items:center;gap:8px;padding:8px 20px;font-size:var(--fs-12);border-bottom:1px solid var(--border);background:var(--panel);color:var(--text-2)}
+.scope-strip.platform{background:color-mix(in srgb,var(--plat) 6%,var(--surface))}
+.banner{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:var(--fs-13);border-bottom:1px solid}
+.banner .btn{margin-left:auto}
+.content{padding:24px 24px 40px;display:flex;flex-direction:column;gap:20px;max-width:1280px;width:100%}
+.page-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.page-h p{color:var(--text-2);margin-top:4px;max-width:720px}
+.metric{padding:16px;display:flex;flex-direction:column;gap:6px}
+.metric .k{font-size:var(--fs-12);color:var(--text-3);font-weight:550;display:flex;align-items:center;gap:6px}
+.metric .v{font-size:var(--fs-24);font-weight:650;letter-spacing:-.02em}
+.metric .v.na{color:var(--text-3);font-size:var(--fs-20)}
+
+/* ---------- Tables ---------- */
+.toolbar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.toolbar .input-wrap{width:260px;max-width:100%}
+.tw{overflow-x:auto;position:relative}
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-13)}
+.t th{text-align:left;font-size:var(--fs-12);font-weight:600;color:var(--text-2);background:var(--panel);height:36px;padding:0 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+.t td{height:var(--row);padding:8px 14px;border-bottom:1px solid var(--border-subtle);vertical-align:middle;white-space:nowrap}
+.t tbody tr:last-child td{border-bottom:0}
+.t tbody tr.click{cursor:pointer}
+.t tbody tr.click:hover td{background:var(--hover)}
+.t tbody tr.click:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.t .who{display:flex;align-items:center;gap:10px}
+.t .who .uav{width:26px;height:26px;font-size:10px}
+.t .who b{font-weight:600;display:block;line-height:1.2}
+.t .who small{color:var(--text-3);font-family:var(--mono);font-size:11.5px}
+.t .r{text-align:right}
+.pager{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--border);font-size:var(--fs-12);color:var(--text-3);flex-wrap:wrap}
+.pager .btns{margin-left:auto;display:flex;gap:6px}
+
+/* ---------- Permissions ---------- */
+.perm-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px}
+.plist{display:flex;flex-direction:column;padding:6px}
+.pitem{display:flex;align-items:center;gap:10px;padding:8px;border-radius:var(--r-md);border:0;background:none;width:100%;cursor:pointer;text-align:left}
+.pitem:hover{background:var(--hover)}
+.pitem[aria-current="true"]{background:var(--selected)}
+.pitem b{font-size:13px;font-weight:600;display:block;line-height:1.2}
+.pitem small{font-size:11px;color:var(--text-3)}
+table.mx{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-13)}
+.mx th,.mx td{padding:10px 12px;border-bottom:1px solid var(--border-subtle);text-align:center;vertical-align:middle}
+.mx th:first-child,.mx td:first-child{text-align:left}
+.mx thead th{background:var(--panel);font-size:var(--fs-12);color:var(--text-2);font-weight:600;border-bottom:1px solid var(--border)}
+.mx td .bn{font-weight:600;display:flex;align-items:center;gap:8px}
+.mx td .bd{font-size:var(--fs-12);color:var(--text-3);margin-top:2px;font-weight:400;white-space:normal}
+.mx td.changed{background:color-mix(in srgb,var(--warn-bg) 80%,transparent);box-shadow:inset 0 0 0 1.5px var(--warn)}
+.mx .inh{font-size:10.5px;color:var(--text-3);display:block;margin-top:3px}
+.mx .lockc{color:var(--text-3);display:inline-flex;gap:4px;align-items:center;font-size:11.5px}
+.prodcard{border:1.5px solid var(--err-border);border-radius:var(--r-lg);background:linear-gradient(180deg,var(--err-bg),var(--surface) 70%);padding:16px;display:flex;gap:14px;align-items:flex-start}
+.prodcard .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--err-solid);color:#fff;flex:none}
+.switch{position:relative;width:36px;height:20px;border-radius:var(--r-full);background:var(--border-strong);border:0;cursor:pointer;flex:none;transition:background .15s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s var(--ease)}
+.switch[aria-checked="true"]{background:var(--err-solid)}
+.switch.brand[aria-checked="true"]{background:var(--brand)}
+.switch[aria-checked="true"]::after{transform:translateX(16px)}
+.switch:disabled{opacity:.45;cursor:not-allowed}
+.dirtybar{position:sticky;bottom:12px;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:var(--r-lg);background:var(--plat);color:var(--plat-text);box-shadow:var(--sh-lg);font-size:var(--fs-13);z-index:5}
+.dirtybar .btn-ghost{color:inherit;opacity:.8}
+.dirtybar .btn-ghost:hover{background:rgba(127,127,127,.2);opacity:1}
+.role-card{padding:16px;display:flex;flex-direction:column;gap:10px}
+.role-card ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.role-card li{display:flex;gap:8px;align-items:flex-start;color:var(--text-2)}
+.role-card li svg{margin-top:2px}
+.role-card li.no{color:var(--text-3)}
+.choice{display:flex;gap:12px;padding:14px;border:1.5px solid var(--border);border-radius:var(--r-lg);cursor:pointer;background:var(--surface);align-items:flex-start}
+.choice:hover{border-color:var(--border-strong)}
+.choice:has(input:checked){border-color:var(--brand);background:var(--selected)}
+.choice input{margin-top:3px;accent-color:var(--brand)}
+.choice b{display:block;font-weight:600;font-size:13px}
+.choice span{font-size:12px;color:var(--text-2)}
+
+/* ---------- Credential panel ---------- */
+.cred{border:1.5px solid var(--warn-border);border-radius:var(--r-lg);overflow:hidden}
+.cred-h{display:flex;gap:10px;align-items:center;padding:12px 16px;background:var(--warn-bg);color:var(--warn);font-weight:600;font-size:13px}
+.cred-b{padding:16px;display:flex;flex-direction:column;gap:12px}
+.cred-val{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--border)}
+.cred-val .mono{font-size:15px;letter-spacing:.06em;flex:1;overflow-wrap:anywhere}
+
+/* ---------- Dialog & drawer ---------- */
+dialog.dlg{border:1px solid var(--border);padding:0;border-radius:var(--r-xl);background:var(--surface);color:var(--text);box-shadow:var(--sh-lg);width:min(520px,calc(100vw - 32px))}
+dialog::backdrop{background:var(--scrim);backdrop-filter:blur(2px)}
+dialog.dlg[open]{animation:pop .16s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+.dlg-b{padding:22px 22px 18px;display:flex;flex-direction:column;gap:14px}
+.dlg-h{display:flex;gap:14px}
+.dlg-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--brand-subtle);color:var(--brand-text);border:1px solid color-mix(in srgb,var(--brand) 25%,transparent)}
+.dlg-ic.err{background:var(--err-bg);color:var(--err);border-color:var(--err-border)}
+.dlg-ic.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-border)}
+.dlg-h p{color:var(--text-2);font-size:var(--fs-13);margin-top:3px}
+.conseq{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--border-subtle);font-size:var(--fs-13)}
+.conseq div{display:flex;gap:8px;align-items:flex-start;color:var(--text-2)}
+.conseq svg{margin-top:2px}
+.conseq .y{color:var(--err)}.conseq .n{color:var(--ok)}.conseq .p{color:var(--brand-text)}
+.dlg-f{display:flex;justify-content:flex-end;gap:8px;padding:12px 22px;border-top:1px solid var(--border);background:var(--panel);border-radius:0 0 var(--r-xl) var(--r-xl);flex-wrap:wrap}
+dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(520px,100vw);border:0;border-left:1px solid var(--border);padding:0;background:var(--surface);color:var(--text);box-shadow:var(--sh-lg)}
+dialog.drawer[open]{display:flex;flex-direction:column;animation:slide .2s var(--ease)}
+@keyframes slide{from{transform:translateX(24px);opacity:0}}
+.dr-h{display:flex;align-items:flex-start;gap:12px;padding:18px 20px;border-bottom:1px solid var(--border)}
+.dr-b{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:18px}
+.dr-sec h3{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-3);margin-bottom:4px}
+.redact{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:var(--r-md);border:1px dashed var(--border-strong);background:var(--panel);font-size:12px;color:var(--text-2)}
+.redact .chips{display:flex;flex-wrap:wrap;gap:6px}
+.redact .chips span{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:5px;background:var(--surface);border:1px solid var(--border);font-size:11.5px}
+.copyable{display:inline-flex;align-items:center;gap:6px}
+.menu{position:fixed;z-index:80;min-width:220px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-lg);padding:6px;font-size:var(--fs-13);display:none}
+.menu.open{display:block;animation:pop .14s var(--ease)}
+.menu .mi{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:0 10px;border-radius:var(--r-sm);border:0;background:none;color:var(--text);cursor:pointer;text-align:left;font-size:var(--fs-13)}
+.menu .mi:hover,.menu .mi:focus-visible{background:var(--hover);outline:none}
+.menu .mi.danger{color:var(--err)}
+.menu .mi.danger:hover{background:var(--err-bg)}
+.menu .mi[aria-disabled="true"]{color:var(--text-3);cursor:not-allowed}
+.menu .mi small{margin-left:auto;color:var(--text-3);font-size:11px}
+.menu hr{border:0;border-top:1px solid var(--border);margin:6px 0}
+.toasts{position:fixed;right:16px;bottom:16px;z-index:90;display:flex;flex-direction:column;gap:8px;max-width:min(400px,calc(100vw - 32px))}
+.toast{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--border);box-shadow:var(--sh-lg);font-size:13px;animation:pop .16s var(--ease)}
+.toast b{display:block;font-weight:600}
+.toast p{color:var(--text-2)}
+.toast .ti{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff}
+
+/* ---------- Audit ---------- */
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--border);align-items:flex-end}
+.filters .field{gap:4px}
+.filters .field label{font-size:11px;color:var(--text-3);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.filters .select,.filters .input{height:30px;font-size:12.5px;min-width:130px}
+.filters .input[type="date"]{min-width:140px}
+.chips-active{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--border-subtle);align-items:center;font-size:12px;color:var(--text-3)}
+.fchip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 4px 0 8px;border-radius:var(--r-full);background:var(--selected);color:var(--brand-text);font-size:12px;font-weight:550;border:0;cursor:pointer}
+.fchip:hover{filter:brightness(.96)}
+.evt{display:flex;align-items:center;gap:8px}
+.evt .ei{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--border);color:var(--text-2);flex:none}
+.evt b{font-weight:600}
+.out-ok{color:var(--ok);display:inline-flex;gap:5px;align-items:center;font-weight:550}
+.out-fail{color:var(--err);display:inline-flex;gap:5px;align-items:center;font-weight:550}
+.out-deny{color:var(--warn);display:inline-flex;gap:5px;align-items:center;font-weight:550}
+
+/* ---------- IP ---------- */
+.ip-add{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px;align-items:start;padding:16px;border-bottom:1px solid var(--border)}
+.ip-add .btn{margin-top:24px}
+
+/* ---------- Module cards ---------- */
+.mod{padding:16px;display:flex;flex-direction:column;gap:10px}
+.mod .mh{display:flex;align-items:center;gap:10px}
+.mod .mi2{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--brand-subtle);color:var(--brand-text);flex:none}
+.mod.off{background:var(--panel);border-style:dashed}
+.mod.off .mi2{background:var(--sunken);color:var(--text-3)}
+.mod.off h3{color:var(--text-2)}
+
+/* ---------- Responsive ---------- */
+.only-m{display:none!important}
+@media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.perm-layout{grid-template-columns:1fr}.plist{flex-direction:row;overflow-x:auto}.pitem{min-width:200px}}
+@media (max-width:900px){
+  .auth{grid-template-columns:minmax(0,1fr)}.auth-art{display:none}
+  .seg{flex-wrap:wrap}
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;inset:0 auto 0 0;top:0;width:280px;height:100vh;z-index:70;background:var(--canvas);border-right:1px solid var(--border);transform:translateX(-105%);transition:transform .2s var(--ease)}
+  .side.open{transform:none;box-shadow:var(--sh-lg)}
+  .main{margin:6px}
+  .only-m{display:inline-flex!important}
+  .top{padding:8px 12px}
+  .content{padding:16px 14px 32px}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .ip-add{grid-template-columns:1fr}.ip-add .btn{margin-top:0}
+  .proto{position:static}
+  .kv{grid-template-columns:1fr}.kv dt{border:0;padding-bottom:0}
+  .scope-strip,.banner{padding-left:14px;padding-right:14px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- Phase 2 admin/org/audit additions ---------- */
+.cnote{display:flex;flex-direction:column;gap:6px;padding:10px 14px;margin:0;border:1px dashed var(--ai-border);background:var(--ai-subtle);color:var(--ai-text);font-size:12px;border-radius:var(--r-md)}
+.cnote b{font-weight:650}
+.cnote code{font-family:var(--mono);font-size:11.5px;background:var(--surface);border:1px solid var(--ai-border);border-radius:4px;padding:0 4px;color:var(--text)}
+.cnote ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:2px;color:var(--text-2)}
+.cnote .gap{color:var(--warn);font-weight:600}
+.auth-card .cnote{margin-top:4px}
+.flowbar{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-3)}
+.flowbar .grow{height:3px;border-radius:3px;background:var(--border);overflow:hidden}
+.flowbar .grow i{display:block;height:100%;background:var(--brand)}
+.idref{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:12px;color:var(--text-2)}
+.idref button{border:0;background:none;color:var(--text-3);padding:2px;border-radius:4px;cursor:pointer;display:inline-flex}
+.idref button:hover{background:var(--hover);color:var(--text)}
+.gapcell{display:inline-flex;align-items:center;gap:6px}
+.gapcell .badge{height:18px;font-size:10.5px;padding:0 6px}
+.toggle-row{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--text-2)}
+.never{display:flex;flex-wrap:wrap;gap:6px}
+.never span{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:5px;background:var(--surface);border:1px solid var(--border);font-size:11.5px;color:var(--text-2);text-decoration:line-through;text-decoration-color:var(--text-3)}
+.phase3{border-style:dashed;background:var(--panel)}
+.phase3 .mi2{background:var(--sunken);color:var(--text-3)}
+.sesscard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sesscard .box{padding:12px;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--border-subtle)}
+.sesscard .box .k{font-size:12px;color:var(--text-3)}
+.sesscard .box .v{font-size:18px;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.sesscard .box.low{background:var(--warn-bg);border-color:var(--warn-border)}
+.sesscard .box.low .v{color:var(--warn)}
+.screens-legend{font-size:11px;color:#8B95A8}
+@media (max-width:900px){.sesscard{grid-template-columns:1fr}}
+
+/* ================= Phase 3: database operations ================= */
+.ctxbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 28px;border-bottom:1px solid var(--border);background:var(--surface);font-size:13px}
+.ctxbar .lvl{display:flex;flex-direction:column;gap:1px;min-width:0}
+.ctxbar .lvl small{font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.ctxbar .lvl b{font-weight:600;white-space:nowrap}
+.ctxbar .sep{color:var(--text-3);padding:0 4px}
+.ctxbar .select{height:30px;width:auto;min-width:120px;font-weight:600}
+.ctxbar.prod{background:linear-gradient(0deg,var(--err-bg),var(--err-bg)),var(--surface);border-bottom-color:var(--err-border)}
+.ctxbar .grow{flex:1}
+.engine{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;font-size:11.5px;font-weight:650;border:1px solid var(--border);background:var(--panel);color:var(--text-2);white-space:nowrap}
+.engine i{width:8px;height:8px;border-radius:2px;display:block}
+.engine.pg i{background:#336791}.engine.mongo i{background:#13AA52}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:550;white-space:nowrap}
+.status i{width:8px;height:8px;border-radius:50%;display:block}
+.status.up{color:var(--ok)}.status.up i{background:var(--ok)}
+.status.degraded{color:var(--warn)}.status.degraded i{background:var(--warn)}
+.status.down{color:var(--err)}.status.down i{background:var(--err)}
+.status.unknown{color:var(--text-3)}.status.unknown i{background:var(--text-3)}
+.split{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:16px;align-items:start}
+.tree{list-style:none;margin:0;padding:6px;font-size:13px}
+.tree ul{list-style:none;margin:0;padding:0 0 0 14px;border-left:1px dashed var(--border);margin-left:11px}
+.tree .node{display:flex;align-items:center;gap:6px;width:100%;min-height:30px;padding:4px 6px;border:0;border-radius:6px;background:none;color:var(--text);text-align:left;cursor:pointer;font:inherit}
+.tree .node:hover{background:var(--hover)}
+.tree .node[aria-current="true"]{background:var(--selected);color:var(--brand-text);font-weight:600}
+.tree .node .tw2{width:14px;display:inline-grid;place-items:center;color:var(--text-3);flex:none;transition:transform .15s}
+.tree .node[aria-expanded="true"] .tw2{transform:rotate(90deg)}
+.tree .node small{margin-left:auto;color:var(--text-3);font-size:11px;font-weight:500}
+.tree .lvl-ic{color:var(--text-3);flex:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.ln{display:inline-block;width:26px;height:0;border-top:2px solid}
+.ln.native{border-color:var(--brand)}.ln.logical{border-color:#7C4DFF;border-top-style:dashed}.ln.inferred{border-color:var(--warn);border-top-style:dotted;border-top-width:3px}
+.rel-native{color:var(--brand-text)}.rel-logical{color:#6A35D9}.rel-inferred{color:var(--warn)}
+[data-theme="dark"] .rel-logical{color:#B79CFF}
+.graph{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1.1fr) 56px minmax(0,1fr);align-items:start;gap:0}
+.graph .col{display:flex;flex-direction:column;gap:10px}
+.graph .col h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-3);margin-bottom:2px}
+.graph .wire{align-self:stretch;position:relative}
+.graph .wire::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid var(--border-strong)}
+.rnode{border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--surface);padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:12.5px;text-align:left;width:100%;font:inherit;color:inherit;cursor:pointer}
+.rnode:hover{border-color:var(--border-strong);background:var(--hover)}
+.rnode.native{border-left:4px solid var(--brand)}
+.rnode.logical{border-left:4px dashed #7C4DFF}
+.rnode.inferred{border-left:4px dotted var(--warn);background:color-mix(in srgb,var(--warn-bg) 55%,var(--surface))}
+.rnode.focus{border:2px solid var(--brand);box-shadow:0 0 0 4px var(--brand-ring);cursor:default}
+.rnode .h{display:flex;align-items:center;gap:6px;font-weight:600}
+.rnode .via{font-family:var(--mono);font-size:11px;color:var(--text-3)}
+.rnode .kvs{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px}
+.rnode .kvs span:nth-child(odd){color:var(--text-3)}
+.lazy{border:1.5px dashed var(--border-strong);border-radius:var(--r-md);padding:8px 12px;font-size:12px;color:var(--text-2);background:var(--panel);display:flex;align-items:center;gap:8px;justify-content:space-between}
+.pipeline{display:flex;gap:4px;flex-wrap:wrap;counter-reset:st}
+.pipeline li{list-style:none;flex:1;min-width:92px;display:flex;flex-direction:column;gap:6px}
+.pipeline li .bar{height:4px;border-radius:4px;background:var(--border)}
+.pipeline li.done .bar{background:var(--ok)}
+.pipeline li.cur .bar{background:var(--brand)}
+.pipeline li.fail .bar{background:var(--err)}
+.pipeline li span{font-size:11.5px;font-weight:600;color:var(--text-3);display:flex;align-items:center;gap:5px}
+.pipeline li.cur span{color:var(--brand-text)}.pipeline li.done span{color:var(--ok)}
+.vbox{display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr);align-items:stretch}
+.vbox>div{border:1px solid var(--border);border-radius:var(--r-md);padding:12px;display:flex;flex-direction:column;gap:4px}
+.vbox .from{background:var(--panel)}
+.vbox .to{border-color:color-mix(in srgb,var(--brand) 45%,transparent);background:var(--selected)}
+.vbox .arrow{display:grid;place-items:center;color:var(--text-3)}
+.vbox small{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);font-weight:650}
+.vbox code{font-family:var(--mono);font-size:14px;overflow-wrap:anywhere}
+.checks{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+.checks>div{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid var(--border-subtle);font-size:13px}
+.checks>div:last-child{border-bottom:0}
+.checks>div>svg{margin-top:2px;flex:none}
+.checks .ok{color:var(--ok)}.checks .warn{color:var(--warn)}.checks .err{color:var(--err)}.checks .info{color:var(--brand-text)}
+.checks p{color:var(--text-2);font-size:12.5px;margin-top:2px}
+.checks b{font-weight:600}
+.tenant-row td:first-child{padding-left:10px}
+.mtx td.c{text-align:center}
+.cls{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:var(--r-full);font-size:11.5px;font-weight:600;border:1px solid;white-space:nowrap}
+.cls.compatible{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-border)}
+.cls.potential{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-border)}
+.cls.breaking{color:var(--err);background:var(--err-bg);border-color:var(--err-border)}
+.cls.intentional{color:#6A35D9;background:color-mix(in srgb,#7C4DFF 10%,var(--surface));border-color:color-mix(in srgb,#7C4DFF 35%,transparent)}
+[data-theme="dark"] .cls.intentional{color:#C9B5FF}
+.cls.unreviewed{color:var(--text-2);background:var(--sunken);border-color:var(--border-strong);border-style:dashed}
+.pill-sel{display:flex;gap:6px;flex-wrap:wrap}
+.pill-sel label{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1.5px solid var(--border);border-radius:var(--r-full);font-size:12.5px;cursor:pointer;background:var(--surface)}
+.pill-sel label:has(input:checked){border-color:var(--brand);background:var(--selected);color:var(--brand-text);font-weight:600}
+.pill-sel input{accent-color:var(--brand)}
+.wiz{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
+.wsteps{list-style:none;margin:0;padding:8px;display:flex;flex-direction:column;gap:2px}
+.wsteps button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;font:inherit;font-size:13px;color:var(--text-2);text-align:left;cursor:pointer}
+.wsteps button:hover{background:var(--hover)}
+.wsteps button[aria-current="step"]{background:var(--selected);color:var(--brand-text);font-weight:600}
+.wsteps .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--sunken);color:var(--text-3);flex:none}
+.wsteps .done .n{background:var(--ok-bg);color:var(--ok)}
+.wsteps button[aria-current="step"] .n{background:var(--brand);color:#fff}
+.form-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.form-g .full{grid-column:1/-1}
+.field .hint{font-size:12px}
+.secret-mask{font-family:var(--mono);letter-spacing:.2em;color:var(--text-3)}
+.docview{font-family:var(--mono);font-size:12.5px;line-height:1.6;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-md);padding:12px 14px;white-space:pre;overflow:auto;max-height:360px}
+.docview .k{color:var(--brand-text)}.docview .s{color:var(--ok)}.docview .n{color:#B35C00}.docview .m{color:var(--text-3)}
+[data-theme="dark"] .docview .n{color:#F0A04B}
+.pk{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 5px;border-radius:4px;font-size:10.5px;font-weight:700;font-family:var(--mono);background:color-mix(in srgb,#E8A400 18%,var(--surface));color:#8A5A00;border:1px solid color-mix(in srgb,#E8A400 40%,transparent)}
+.fk{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 5px;border-radius:4px;font-size:10.5px;font-weight:700;font-family:var(--mono);background:var(--brand-subtle);color:var(--brand-text);border:1px solid color-mix(in srgb,var(--brand) 30%,transparent)}
+[data-theme="dark"] .pk{color:#F5C66B}
+.sortbtn{border:0;background:none;font:inherit;font-weight:600;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:0}
+.illus{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--ai-text);background:var(--ai-subtle);border:1px dashed var(--ai-border);border-radius:5px;padding:1px 6px;font-weight:600}
+.dbcard{display:flex;flex-direction:column;gap:10px;padding:16px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.dbcard:hover{border-color:var(--border-strong)}
+.dbcard .top2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dbcard h3{font-size:14px;font-weight:650;font-family:var(--mono)}
+.dbcard .perm{display:flex;gap:4px;flex-wrap:wrap}
+.cap{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border-radius:5px;font-size:11px;font-weight:550;background:var(--sunken);color:var(--text-2);border:1px solid var(--border)}
+.cap.no{text-decoration:line-through;color:var(--text-3)}
+.meterbar{height:6px;border-radius:6px;background:var(--border);overflow:hidden}
+.meterbar i{display:block;height:100%;background:var(--brand)}
+@media (max-width:1100px){.split{grid-template-columns:1fr}.wiz{grid-template-columns:1fr}.wsteps{flex-direction:row;overflow-x:auto}.wsteps button{white-space:nowrap}}
+@media (max-width:900px){.graph{grid-template-columns:1fr}.graph .wire{height:18px}.graph .wire::before{left:50%;right:auto;top:0;bottom:0;border-top:0;border-left:2px solid var(--border-strong)}.vbox{grid-template-columns:1fr}.vbox .arrow{transform:rotate(90deg);height:28px}.form-g{grid-template-columns:1fr}.ctxbar{padding:10px 16px}}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.6"/><path d="M5 5.5v5.5c0 1.4 3.1 2.6 7 2.6"/><path d="M19 5.5V9"/><circle cx="17.5" cy="15.5" r="2"/><path d="M12 13.6V18c0 1.4 1.6 2.2 3.2 2.2h.8M17.5 17.5v3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-org" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></symbol>
+  <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/></symbol>
+  <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 10"/></symbol>
+  <symbol id="i-xc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-chevr" viewBox="0 0 24 24"><path d="m10 7 5 5-5 5"/></symbol>
+  <symbol id="i-chevl" viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></symbol>
+  <symbol id="i-schema" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/><path d="M10 6h4M6.5 9v6a3 3 0 0 0 3 3H14"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/></symbol>
+  <symbol id="i-unplug" viewBox="0 0 24 24"><path d="m19 5 3-3M2 22l3-3M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4zM12 6l6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L3 9M3 4v5h5M4 13a8 8 0 0 0 14.5 4.5L21 15M21 20v-5h-5"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></symbol>
+  <symbol id="i-login" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4L12 18.4"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><path d="M6 9h1M6 13h1M17 9h1M17 13h1M17 16h1"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+</svg>
+
+<div class="proto" role="region" aria-label="Prototype controls (not part of the product)">
+  <span class="ptag"><svg class="i sm"><use href="#i-layers"/></svg>Phase 3 prototype</span>
+  <label>Screen <select id="pScreen" aria-label="Jump to screen"></select></label>
+  <label>Role <select id="pRole" aria-label="Prototype role">
+    <option value="dev-write">Developer · change access</option>
+    <option value="dev-read">Developer · read access</option>
+    <option value="oa">Organization Admin</option></select></label>
+  <label>Engine <span class="grp" id="pEngine" role="group" aria-label="Database engine">
+    <button type="button" data-engine="pg" aria-pressed="true">PostgreSQL</button>
+    <button type="button" data-engine="mongo" aria-pressed="false">MongoDB</button></span></label>
+  <label>Data state
+    <span class="grp" id="pSim" role="group" aria-label="Simulated data state">
+      <button type="button" data-sim="normal" aria-pressed="true">Normal</button>
+      <button type="button" data-sim="loading" aria-pressed="false">Loading</button>
+      <button type="button" data-sim="empty" aria-pressed="false">Empty</button>
+      <button type="button" data-sim="error" aria-pressed="false">Error</button>
+    </span></label>
+  <span class="sp"></span>
+  <span class="note">No backend · no requests · no storage · illustrative data only</span>
+  <span class="grp"><button type="button" data-theme-set="light" aria-pressed="true" aria-label="Light mode"><svg class="i xs"><use href="#i-sun"/></svg></button><button type="button" data-theme-set="dark" aria-pressed="false" aria-label="Dark mode"><svg class="i xs"><use href="#i-moon"/></svg></button></span>
+</div>
+
+<div id="root"></div>
+<dialog class="dlg" id="dlg"></dialog>
+<dialog class="drawer" id="drawer" aria-labelledby="drTitle"></dialog>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+/* ======================================================================
+   StackNerve Phase 3 preview: multi-database operations (Stage A).
+   No network, no storage, no real secrets, no real data. Every name, row,
+   count and timing below is ILLUSTRATIVE. The backend contract for these
+   screens does not exist yet; "Proposed" notes mark what the API would
+   need to supply. Classifications, estimates and eligibility always come
+   from the backend, never from this page.
+   ====================================================================== */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic=(n,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const root=$('#root'),dlg=$('#dlg'),drawer=$('#drawer');
+const fmtN=n=>Number(n).toLocaleString('en-GB');
+
+/* ---------------- Illustrative hierarchy ----------------
+   Organization → Project → Environment → Database group → Server/cluster → Credential profile → Logical database */
+const ORG={name:'Example Organization',slug:'example-org'};
+const PROJECTS=[{id:'registry',name:'Sample Registry Platform'},{id:'billing',name:'Sample Billing Service'}];
+const ENVS=['DEV','UAT','PROD'];
+const LDB=(name,engine,extra={})=>({name,engine,...extra});
+/* Servers are per project+environment so each environment uses separate connections. */
+function topology(project,env){
+  const e=env.toLowerCase();
+  if(project==='billing') return [
+    {group:'Billing ledger',servers:[{id:`bill-${e}`,host:`pg-billing-${e}.example.internal`,port:5432,engine:'pg',version:'PostgreSQL 16.4',status:'up',
+      profiles:[{name:'billing_reader',mode:'Read only',dbs:[LDB('ledger','pg')]}]}]}];
+  const multi=env==='PROD';
+  return [
+    {group:'Tenant databases',note:'One logical database per tenant',servers:[
+      {id:`pg-a-${e}`,host:`pg-${e}-a.example.internal`,port:5432,engine:'pg',version:'PostgreSQL 16.4',status:'up',
+        profiles:[
+          {name:'registry_reader',mode:'Read only',dbs:['tenant_alpha','tenant_bravo','tenant_charlie','tenant_delta'].map(n=>LDB(n,'pg'))},
+          {name:'registry_writer',mode:'Read and write',dbs:['tenant_alpha','tenant_bravo','tenant_charlie','tenant_delta'].map(n=>LDB(n,'pg'))}]},
+      ...(multi?[{id:`pg-b-${e}`,host:`pg-${e}-b.example.internal`,port:5432,engine:'pg',version:'PostgreSQL 15.8',status:'degraded',
+        profiles:[{name:'registry_reader',mode:'Read only',dbs:['tenant_echo','tenant_foxtrot'].map(n=>LDB(n,'pg'))}]}]:[])]},
+    {group:'Shared services',servers:[{id:`pg-shared-${e}`,host:`pg-shared-${e}.example.internal`,port:5432,engine:'pg',version:'PostgreSQL 16.4',status:'up',
+      profiles:[{name:'shared_reader',mode:'Read only',dbs:[LDB('registry_shared','pg')]}]}]},
+    {group:'Documents',servers:[{id:`mongo-${e}`,host:`docs-${e}-rs0 (3 members)`,port:27017,engine:'mongo',version:'MongoDB 7.0',status:env==='DEV'?'unknown':'up',
+      profiles:[{name:'docs_reader',mode:'Read only · authSource admin',dbs:['documents_alpha','documents_bravo'].map(n=>LDB(n,'mongo'))}]}]}
+  ];
+}
+const ALL_TENANTS=['tenant_alpha','tenant_bravo','tenant_charlie','tenant_delta','tenant_echo','tenant_foxtrot'];
+
+/* ---------------- Illustrative schema (PostgreSQL) ---------------- */
+const PG_SCHEMA={registry:{
+  registrants:{rows:'≈ 48,200',cols:[['id','bigint','PK','not null · identity'],['reference_no','varchar(20)','','unique · not null'],['full_name','varchar(200)','','not null'],['status','registrant_status','','enum: active, lapsed, removed'],['registered_on','date','','not null'],['updated_at','timestamptz','','default now()']],
+    idx:[['registrants_pkey','btree (id)','primary key'],['registrants_reference_no_key','btree (reference_no)','unique'],['registrants_status_idx','btree (status)','']],
+    cons:[['registrants_pkey','PRIMARY KEY (id)'],['registrants_reference_no_key','UNIQUE (reference_no)']]},
+  registrations:{rows:'≈ 131,900',cols:[['id','bigint','PK','not null · identity'],['registrant_id','bigint','FK','→ registrants.id · on delete restrict'],['category','varchar(40)','','not null'],['status','varchar(20)','','check: pending | approved | rejected'],['valid_from','date','',''],['valid_to','date','',''],['renewal_due','date','','nullable']],
+    idx:[['registrations_pkey','btree (id)','primary key'],['registrations_registrant_id_idx','btree (registrant_id)',''],['registrations_status_idx','btree (status)','']],
+    cons:[['registrations_pkey','PRIMARY KEY (id)'],['registrations_registrant_fk','FOREIGN KEY (registrant_id) REFERENCES registrants(id) ON DELETE RESTRICT'],['registrations_status_check',"CHECK (status IN ('pending','approved','rejected'))"]]},
+  fee_payments:{rows:'≈ 402,000',cols:[['id','bigint','PK','not null'],['registration_id','bigint','FK','→ registrations.id'],['amount','numeric(10,2)','','check: amount > 0'],['paid_at','timestamptz','','not null'],['method','varchar(20)','','']],
+    idx:[['fee_payments_pkey','btree (id)','primary key'],['fee_payments_registration_id_idx','btree (registration_id)','']],
+    cons:[['fee_payments_pkey','PRIMARY KEY (id)'],['fee_payments_registration_fk','FOREIGN KEY (registration_id) REFERENCES registrations(id)'],['fee_payments_amount_check','CHECK (amount > 0)']]},
+  addresses:{rows:'≈ 51,000',cols:[['id','bigint','PK','not null'],['registrant_ref','bigint','','no FK · logical link configured by an admin'],['line_1','varchar(200)',''],['postcode','varchar(12)','','']],
+    idx:[['addresses_pkey','btree (id)','primary key']],cons:[['addresses_pkey','PRIMARY KEY (id)']]},
+  case_notes:{rows:'≈ 9,800',cols:[['id','bigint','PK','not null'],['subject_registrant','bigint','','no FK · name and values suggest registrants.id'],['note_type','varchar(30)',''],['created_at','timestamptz','','']],
+    idx:[['case_notes_pkey','btree (id)','primary key']],cons:[['case_notes_pkey','PRIMARY KEY (id)']]}
+}};
+/* ---------------- Illustrative structure (MongoDB) ---------------- */
+const MONGO={documents_alpha:{
+  registrant_documents:{docs:'≈ 64,000',validator:'$jsonSchema · required: registrant_id, kind, uploaded_at · validationLevel strict',
+    idx:[['_id_','{ _id: 1 }','default'],['registrant_id_1','{ registrant_id: 1 }',''],['kind_1_uploaded_at_-1','{ kind: 1, uploaded_at: -1 }','compound']],
+    fields:[['_id','objectId','100%'],['registrant_id','long','100%'],['kind','string','100%'],['uploaded_at','date','100%'],['pages','int','87%'],['review','object','41%']]},
+  upload_sessions:{docs:'≈ 3,100',validator:'None configured',idx:[['_id_','{ _id: 1 }','default'],['expires_at_1','{ expires_at: 1 }','TTL 24 h']],fields:[['_id','objectId','100%'],['started_at','date','100%'],['expires_at','date','100%']]}
+}};
+
+/* ---------------- Illustrative records ---------------- */
+const STAT=['active','active','active','lapsed','active','removed'];
+const RECORDS=Array.from({length:240},(_,i)=>({id:10001+i,reference_no:'SAMPLE-'+String(5000+i*7).padStart(6,'0'),full_name:'Sample Person '+String(i+1).padStart(3,'0'),status:STAT[i%6],registered_on:`20${String(14+(i%11)).padStart(2,'0')}-${String(1+(i%12)).padStart(2,'0')}-${String(1+(i%27)).padStart(2,'0')}`}));
+
+/* ---------------- Permissions (proposed capability names, plain language) ---------------- */
+const ROLES={
+  'dev-read':{label:'Developer · read access',caps:{schema:true,browse:true,propose:false,execute:false,bulk:false,register:false,confirmRel:false}},
+  'dev-write':{label:'Developer · change access',caps:{schema:true,browse:true,propose:true,execute:true,bulk:true,register:false,confirmRel:false}},
+  'oa':{label:'Organization Admin',caps:{schema:true,browse:true,propose:true,execute:false,bulk:false,register:true,confirmRel:true}}};
+const CAP_LABEL={schema:'View schema',browse:'Browse records',propose:'Propose changes',execute:'Execute approved changes',bulk:'Bulk tenant operations',register:'Register connections',confirmRel:'Confirm relationships'};
+
+/* ---------------- State ---------------- */
+const S={screen:'home',role:'dev-write',sim:'normal',project:'registry',env:'PROD',db:'tenant_alpha',engineView:'pg',
+  tree:{open:new Set(['g:Tenant databases','s:pg-a-prod','p:pg-a-prod:registry_writer'])},sel:null,
+  table:'registrations',ttab:'columns',coll:'registrant_documents',
+  rec:{q:'',status:'',sort:'id',dir:1,page:0},
+  rel:{focus:{t:'registrations',id:20417},kids:12,showInferred:true,decided:{}},
+  reg:{step:0,engine:'pg',tested:null,auth:'password',dbs:new Set(['tenant_alpha','tenant_bravo'])},
+  cmp:{base:'tenant_alpha',targets:new Set(['tenant_bravo','tenant_charlie','tenant_delta','tenant_echo']),ran:true,filter:''},
+  su:{step:0,pk:false,ack:false},
+  bulk:{sel:new Set(['tenant_alpha','tenant_bravo','tenant_charlie','tenant_delta','tenant_echo']),stage:'select',typed:''}};
+const caps=()=>ROLES[S.role].caps;
+const isProd=()=>S.env==='PROD';
+const servers=()=>topology(S.project,S.env).flatMap(g=>g.servers.map(s=>({...s,group:g.group})));
+/* Several profiles can reach the same database: prefer a read-write one when the user may change data. */
+const findDb=name=>{const hits=[];for(const s of servers())for(const p of s.profiles)for(const d of p.dbs)if(d.name===name)hits.push({server:s,profile:p,db:d});
+  if(!hits.length)return null;return (caps().propose&&hits.find(h=>!h.profile.mode.startsWith('Read only')))||hits[0]};
+const curDb=()=>findDb(S.db)||(()=>{const s=servers()[0];return {server:s,profile:s.profiles[0],db:s.profiles[0].dbs[0]}})();
+const engineOf=()=>curDb().db.engine;
+
+/* ---------------- Shared fragments ---------------- */
+const engineTag=e=>e==='mongo'?`<span class="engine mongo"><i></i>MongoDB</span>`:`<span class="engine pg"><i></i>PostgreSQL</span>`;
+const statusTag=s=>({up:'<span class="status up"><i></i>Reachable</span>',degraded:'<span class="status degraded"><i></i>Degraded</span>',down:'<span class="status down"><i></i>Unreachable</span>',unknown:'<span class="status unknown"><i></i>Not checked yet</span>'})[s];
+const envTag=e=>`<span class="env env-${e}">${e}</span>`;
+const illus='<span class="illus">'+ic('info','xs')+'Illustrative</span>';
+const pageH=(title,desc,actions='')=>`<div class="page-h"><div><h1 tabindex="-1">${title}</h1>${desc?`<p>${desc}</p>`:''}</div><div class="row">${actions}</div></div>`;
+function stateGate(kind,content){
+  if(S.sim==='loading')return `<div class="card"><div class="card-b stack" aria-busy="true">${'<div class="skel" style="width:'+[70,90,60,80].join('%"></div><div class="skel" style="width:')+'%"></div>'}</div></div>`;
+  if(S.sim==='empty')return `<div class="card"><div class="empty"><div class="art">${ic('db','lg')}</div><h3>${kind==='records'?'No records match':'Nothing here yet'}</h3><p>${kind==='records'?'No rows match these filters. Try a wider search.':'No database connections are assigned to you in this environment. Ask an Organization Admin for access.'}</p></div></div>`;
+  if(S.sim==='error')return `<div class="card"><div class="empty err"><div class="art">${ic('alert','lg')}</div><h3>Couldn't reach this database</h3><p>The connection test timed out after 10 s. StackNerve didn't run anything. Nothing was changed.</p><span class="hint mono">503 connection_unavailable · request ref 0193f0c2…</span><button class="btn btn-secondary btn-sm" data-act="sim" data-v="normal">${ic('refresh','sm')}Try again</button></div></div>`;
+  return content;
+}
+function ctxbar(){const d=curDb();const dbs=servers().flatMap(s=>s.profiles.flatMap(p=>p.dbs.map(x=>x.name)));const uniq=[...new Set(dbs)];
+  return `<div class="ctxbar ${isProd()?'prod':''}" role="region" aria-label="Working context">
+    <div class="lvl"><small>Organization</small><b>${esc(ORG.name)}</b></div><span class="sep">/</span>
+    <div class="lvl"><small><label for="cxProject">Project</label></small><select class="select" id="cxProject" data-f="project">${PROJECTS.map(p=>`<option value="${p.id}" ${p.id===S.project?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div><span class="sep">/</span>
+    <div class="lvl"><small><label for="cxEnv">Environment</label></small><select class="select" id="cxEnv" data-f="env">${ENVS.map(e=>`<option ${e===S.env?'selected':''}>${e}</option>`).join('')}</select></div><span class="sep">/</span>
+    <div class="lvl"><small><label for="cxDb">Database</label></small><select class="select mono" id="cxDb" data-f="db">${uniq.map(n=>`<option ${n===d.db.name?'selected':''}>${n}</option>`).join('')}</select></div>
+    <span class="grow"></span>${engineTag(d.db.engine)}${envTag(S.env)}<span class="hint mono">${esc(d.server.host)} · ${esc(d.profile.name)}</span>
+    ${isProd()?`<span class="badge b-err">${ic('alert','xs')}Production: changes affect live data</span>`:''}</div>`}
+
+/* ---------------- Shell ---------------- */
+const NAV=[['home','Workspace','home'],['connections','Connections','plug'],['overview','Database overview','db'],['schema','Schema explorer','schema'],['relationships','Relationships','link'],['records','Records','grid'],['compare','Schema comparison','compare'],['update','Safe update','pen'],['bulk','Bulk tenant operation','layers']];
+function shell(key,content){const r=ROLES[S.role];const crumbs={home:'Workspace',connections:'Connections',register:'Register database',overview:'Database overview',schema:'Schema explorer',relationships:'Relationships',records:'Records',compare:'Schema comparison',update:'Safe update',bulk:'Bulk tenant operation'}[key];
+  const navKey=key==='register'?'connections':key;
+  return `<div class="shell"><aside class="side" id="side" aria-label="Sidebar"><div class="brand"><span class="logo"><svg><use href="#i-logo"/></svg></span><span class="wordmark">StackNerve</span></div>
+  <div class="scope"><span class="av" style="background:#0E7C86">EO</span><div style="min-width:0"><div class="t">${esc(ORG.name)}</div><div class="s">${r.label}</div></div></div>
+  <nav class="navg" aria-label="Main"><span class="eyebrow">Databases</span>${NAV.map(([k,t,i])=>`<button class="nl" data-act="go" data-r="${k}" ${navKey===k?'aria-current="page"':''}>${ic(i)}${t}</button>`).join('')}</nav>
+  <div class="side-foot"><div class="sess" role="timer" aria-label="Session time left"><div class="grow"><div class="row" style="justify-content:space-between"><span>Session</span><b class="num">1:34:10</b></div><div class="meter"><i style="width:78%"></i></div><span class="hint" style="font-size:11px">Idle sign-out in 29:12</span></div></div>
+  <button class="user" type="button"><span class="uav">SD</span><span style="min-width:0"><b style="display:block;font-size:13px">Sample Developer</b><small class="mono muted">sample.dev1</small></span></button></div></aside>
+  <div class="main"><header class="top"><button class="btn btn-ghost btn-icon btn-sm only-m" data-act="side-open" aria-label="Open navigation">${ic('menu')}</button><nav class="crumbs" aria-label="Breadcrumb"><span>${esc(ORG.name)}</span><span class="sl">/</span><span>${esc(PROJECTS.find(p=>p.id===S.project).name)}</span><span class="sl">/</span><span class="cur" aria-current="page">${crumbs}</span></nav></header>
+  ${key==='register'?'':ctxbar()}
+  <div class="content" id="content">${content}</div></div></div>`}
+
+/* ---------------- 1. Developer landing workspace ---------------- */
+function home(){const c=caps();const all=servers().flatMap(s=>s.profiles.flatMap(p=>p.dbs.map(d=>({...d,server:s,profile:p}))));
+  const assigned=[...new Set(all.map(d=>d.name))].slice(0,6).map(n=>{const f=findDb(n);return {...f.db,server:f.server,profile:f.profile}});
+  return pageH('Your database workspace',`Databases assigned to you in <b>${esc(PROJECTS.find(p=>p.id===S.project).name)}</b> · ${S.env}. Switch project, environment or database in the bar above; it stays with you on every page.`,
+    c.register?`<button class="btn btn-primary" data-act="go" data-r="register">${ic('plus','sm')}Register database</button>`:'')+
+  stateGate('home',`<div class="g g3">${assigned.map(d=>`<button class="card dbcard" data-act="pick-db" data-v="${d.name}" aria-label="Open ${d.name}">
+      <div class="top2">${engineTag(d.engine)}${envTag(S.env)}<span style="margin-left:auto">${statusTag(d.server.status)}</span></div>
+      <h3>${d.name}</h3><span class="hint mono" style="font-size:11.5px">${esc(d.server.host)} · ${esc(d.profile.name)}</span>
+      <div class="perm">${Object.keys(CAP_LABEL).filter(k=>['schema','browse','propose','execute'].includes(k)).map(k=>`<span class="cap ${c[k]&&!(k!=='schema'&&k!=='browse'&&d.profile.mode.startsWith('Read only'))?'':'no'}">${CAP_LABEL[k]}</span>`).join('')}</div></button>`).join('')}</div>
+  <div class="g g2">
+    <section class="card"><div class="card-h"><h2>Your permissions here</h2><span class="badge b-neutral">${S.env}</span></div><div class="card-b"><ul class="role-card" style="padding:0">${Object.entries(CAP_LABEL).map(([k,t])=>`<li class="${c[k]?'':'no'}">${ic(c[k]?'check':'x','sm')}${t}</li>`).join('')}</ul>
+      <p class="hint" style="margin-top:10px">Permissions are checked by the server on every request. What you can do can also depend on the credential profile: a read-only profile never runs changes.</p></div></section>
+    <section class="card"><div class="card-h"><h2>Your recent permitted operations</h2>${illus}</div><div class="tw"><table class="t"><thead><tr><th>When (UTC)</th><th>Operation</th><th>Database</th><th>Result</th></tr></thead><tbody>
+      ${[['09:42','Viewed schema','tenant_alpha','ok'],['09:40','Browsed records · registrants','tenant_alpha','ok'],['Yesterday 16:12','Safe update · 1 row','tenant_bravo','ok'],['Yesterday 16:05','Compared schemas · 4 tenants','tenant_alpha','ok'],['Yesterday 11:30','Bulk preview · 5 tenants','several','warn']].map(r=>`<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td class="mono">${r[2]}</td><td>${r[3]==='ok'?`<span class="out-ok">${ic('checkc','sm')}Completed</span>`:`<span class="out-deny">${ic('alert','sm')}1 blocked</span>`}</td></tr>`).join('')}</tbody></table></div>
+      <div class="pager"><span>Metadata only: no SQL, values or results are kept.</span></div></section></div>`)}
+
+/* ---------------- 2. Connection explorer ---------------- */
+function nodeBtn(id,label,icon,meta,hasKids,level){const open=S.tree.open.has(id);const cur=S.sel===id;
+  return `<button class="node" data-act="tree" data-v="${esc(id)}" ${hasKids?`aria-expanded="${open}"`:''} ${cur?'aria-current="true"':''} style="padding-left:${6+level*2}px"><span class="tw2">${hasKids?ic('chevr','xs'):''}</span>${ic(icon,'sm lvl-ic')}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${label}</span>${meta?`<small>${meta}</small>`:''}</button>`}
+function connections(){const topo=topology(S.project,S.env);
+  const tree=`<ul class="tree" role="tree" aria-label="Connection hierarchy">
+    <li>${nodeBtn('org','<b>'+esc(ORG.name)+'</b>','org','Organization',false,0)}
+    <ul><li>${nodeBtn('prj',esc(PROJECTS.find(p=>p.id===S.project).name),'grid','Project',false,0)}
+    <ul><li>${nodeBtn('env',envTag(S.env)+' environment','layers',`${topo.length} groups`,false,0)}
+    <ul>${topo.map(g=>{const gid='g:'+g.group;return `<li>${nodeBtn(gid,esc(g.group),'layers','Group',true,0)}${S.tree.open.has(gid)?`<ul>${g.servers.map(s=>{const sid='s:'+s.id;return `<li>${nodeBtn(sid,`<span class="mono">${esc(s.host)}</span>`,'monitor',s.engine==='mongo'?'Cluster':'Server',true,0)}${S.tree.open.has(sid)?`<ul>${s.profiles.map(p=>{const pid='p:'+s.id+':'+p.name;return `<li>${nodeBtn(pid,`<span class="mono">${p.name}</span>`,'key','Credential profile',true,0)}${S.tree.open.has(pid)?`<ul>${p.dbs.map(d=>`<li>${nodeBtn('d:'+s.id+':'+p.name+':'+d.name,`<span class="mono">${d.name}</span>`,'db','',false,0)}</li>`).join('')}</ul>`:''}</li>`}).join('')}</ul>`:''}</li>`}).join('')}</ul>`:''}</li>`}).join('')}</ul></li></ul></li></ul></li></ul>`;
+  return pageH('Connections',`Every database you can reach in <b>${S.env}</b>, from server to logical database. Passwords and keys are never shown: StackNerve stores them encrypted and uses them only on the server.`,
+    caps().register?`<button class="btn btn-primary" data-act="go" data-r="register">${ic('plus','sm')}Register database</button>`:`<span class="hint">Only Organization Admins register databases.</span>`)+
+  stateGate('connections',`<div class="split"><section class="card" aria-label="Hierarchy"><div class="card-h"><h2 style="font-size:14px">Hierarchy</h2><button class="btn btn-ghost btn-sm" data-act="tree-all" style="margin-left:auto">Expand all</button></div>${tree}</section>
+    <section class="card"><div class="card-b stack">${connDetail()}</div></section></div>
+    <div class="alert a-info">${ic('info')}<div><b>How the levels fit together</b><p>A <b>server or cluster</b> can hold many logical databases. A <b>credential profile</b> is one login on that server, and can serve several logical databases when the engine allows it (PostgreSQL: one role across databases on the same server; MongoDB: one user with roles on several databases). Each environment has its own servers and profiles, so a DEV login never reaches PROD.</p></div></div>`)}
+function connDetail(){const id=S.sel||'s:'+servers()[0].id;const [kind,...rest]=id.split(':');
+  if(kind==='s'||kind==='p'||kind==='d'){const s=servers().find(x=>x.id===rest[0]);if(!s)return '';const p=kind!=='s'?s.profiles.find(x=>x.name===rest[1]):null;
+    return `<div class="row">${ic(kind==='d'?'db':kind==='p'?'key':'monitor','lg')}<h2 class="mono" style="font-size:16px">${esc(kind==='d'?rest[2]:kind==='p'?p.name:s.host)}</h2>${engineTag(s.engine)}${envTag(S.env)}${statusTag(s.status)}</div>
+    <dl class="kv"><dt>Group</dt><dd>${esc(s.group)}</dd><dt>${s.engine==='mongo'?'Cluster':'Server'}</dt><dd class="mono">${esc(s.host)}:${s.port}</dd><dt>Engine</dt><dd>${s.version}</dd>
+    ${p?`<dt>Credential profile</dt><dd class="mono">${p.name}</dd><dt>Access mode</dt><dd>${p.mode}</dd><dt>Secret</dt><dd><span class="secret-mask">••••••••</span> <span class="hint">stored encrypted · never shown or exported</span></dd><dt>Logical databases</dt><dd>${p.dbs.length} via this profile</dd>`:`<dt>Credential profiles</dt><dd>${s.profiles.map(x=>`<span class="mono">${x.name}</span> (${x.mode})`).join('<br>')}</dd><dt>TLS</dt><dd>Required · certificate verified</dd>`}</dl>
+    ${kind==='d'?`<div class="row"><button class="btn btn-primary btn-sm" data-act="pick-db" data-v="${rest[2]}">${ic('db','sm')}Open database</button><button class="btn btn-secondary btn-sm" data-act="pick-db-schema" data-v="${rest[2]}">${ic('schema','sm')}Schema</button></div>`:''}`}
+  return `<div class="empty"><div class="art">${ic('plug','lg')}</div><h3>Select a server, profile or database</h3><p>Details appear here. Expand the tree on the left to see every level.</p></div>`}
+
+/* ---------------- 3. Registration wizard ---------------- */
+const REG_STEPS=['Engine','Endpoint','Authentication','Databases','TLS','Limits','Test','Review'];
+function register(){const r=S.reg;const pg=r.engine==='pg';
+  const body=[
+    ()=>`<h2>Which database engine?</h2><p class="hint">Engines behave differently, so the next steps adapt to your choice.</p><div class="g g2">
+      <label class="choice"><input type="radio" name="eng" value="pg" data-f="reg-engine" ${pg?'checked':''}><span><b>PostgreSQL</b><span>Relational. One server holds many databases; one role can reach several of them. Foreign keys are enforced by the database.</span></span></label>
+      <label class="choice"><input type="radio" name="eng" value="mongo" data-f="reg-engine" ${!pg?'checked':''}><span><b>MongoDB</b><span>Document store. A replica set or sharded cluster holds many databases; relationships are not enforced, collections may have validators.</span></span></label></div>
+      <p class="hint">More engines can be added later through connectors that declare what they support (schemas, relationships, transactions).</p>`,
+    ()=>`<h2>Where is it?</h2><div class="form-g">${pg?`<div class="field"><label for="rh">Host</label><input class="input mono" id="rh" value="pg-prod-a.example.internal"></div><div class="field"><label for="rp">Port</label><input class="input mono" id="rp" value="5432" inputmode="numeric"></div>`
+      :`<div class="field full"><label for="rh">Connection type</label><div class="seg" role="group"><button type="button" aria-pressed="true">Replica set hosts</button><button type="button" aria-pressed="false">SRV record (mongodb+srv)</button></div></div><div class="field full"><label for="rh">Hosts</label><input class="input mono" id="rh" value="docs-prod-1.example.internal:27017, docs-prod-2.example.internal:27017, docs-prod-3.example.internal:27017"></div><div class="field"><label for="rs">Replica set name</label><input class="input mono" id="rs" value="rs0"></div><div class="field"><label for="rr">Read preference</label><select class="select" id="rr"><option>secondaryPreferred</option><option>primary</option></select></div>`}
+      <div class="field full"><label for="rg">Database group</label><select class="select" id="rg"><option>Tenant databases</option><option>Shared services</option><option>Documents</option><option>New group…</option></select><span class="hint">Groups organize servers inside <b>${esc(PROJECTS.find(p=>p.id===S.project).name)}</b> · ${envTag(S.env)}</span></div></div>`,
+    ()=>`<h2>How does StackNerve sign in?</h2><div class="form-g"><div class="field"><label for="rn">Credential profile name</label><input class="input mono" id="rn" value="${pg?'registry_reader':'docs_reader'}"><span class="hint">Shown to developers instead of the username.</span></div>
+      <div class="field"><label for="rm">Access mode</label><select class="select" id="rm"><option>Read only</option><option>Read and write</option></select><span class="hint">A read-only profile can never run a change, whatever the user's permissions.</span></div>
+      <div class="field"><label for="ru">Database username</label><input class="input mono" id="ru" value="${pg?'sn_registry_reader':'sn_docs_reader'}" autocomplete="off"></div>
+      <div class="field"><label for="rpw">Password</label><input class="input" id="rpw" type="password" value="illustrative" autocomplete="new-password"><span class="hint">Sent once over TLS, stored encrypted, never shown again.</span></div>
+      ${pg?'':`<div class="field"><label for="ra">Authentication database (authSource)</label><input class="input mono" id="ra" value="admin"></div><div class="field"><label for="rmech">Mechanism</label><select class="select" id="rmech"><option>SCRAM-SHA-256</option><option>X.509 certificate</option></select></div>`}</div>
+      <div class="alert a-neutral">${ic('lock')}<div><b>Least privilege</b><p>Give this login only what StackNerve needs: ${pg?'CONNECT and SELECT for read profiles; add UPDATE only on tables you plan to change.':'the read role on each database for read profiles; readWrite only where changes are planned.'}</p></div></div>`,
+    ()=>`<h2>Which logical databases?</h2><p class="hint">${pg?'StackNerve lists databases this role can CONNECT to on the server.':'StackNerve runs listDatabases with this user (authorizedDatabases only).'} Pick the ones developers should see.</p>
+      <div class="row"><button class="btn btn-secondary btn-sm" data-act="reg-discover">${ic('refresh','sm')}Discover databases</button><span class="hint">Discovery needs the endpoint and credentials from earlier steps.</span></div>
+      <div class="pill-sel" role="group" aria-label="Logical databases">${(pg?ALL_TENANTS.slice(0,4).concat(['postgres','template1']):['documents_alpha','documents_bravo','admin','local']).map(n=>{const sys=['postgres','template1','admin','local'].includes(n);return `<label><input type="checkbox" data-f="reg-db" value="${n}" ${r.dbs.has(n)?'checked':''} ${sys?'disabled':''}>${n}${sys?' <small class="muted">system</small>':''}</label>`}).join('')}</div>
+      <p class="hint">${r.dbs.size} selected. One credential profile serves all of them${pg?' (same server, same role)':''}.</p>`,
+    ()=>`<h2>Encryption in transit</h2><div class="stack">
+      <label class="choice"><input type="radio" name="tls" checked><span><b>Required, verify certificate and host name</b><span>${pg?'sslmode=verify-full':'tls=true with certificate validation'}. Recommended and required for PROD.</span></span></label>
+      <label class="choice"><input type="radio" name="tls" ${isProd()?'disabled':''}><span><b>Required, don't verify</b><span>Encrypted, but the server's identity isn't checked. ${isProd()?'Not allowed for PROD.':'DEV only.'}</span></span></label>
+      <div class="field"><label for="rca">Certificate authority (optional)</label><input class="input" id="rca" type="file"><span class="hint">Needed when the server uses a private CA.</span></div></div>`,
+    ()=>`<h2>Connection limits</h2><div class="form-g">
+      <div class="field"><label for="lmax">Max connections in the pool</label><input class="input" id="lmax" value="10" inputmode="numeric"><span class="hint">Shared by all StackNerve users of this profile.</span></div>
+      <div class="field"><label for="lst">Statement timeout</label><input class="input" id="lst" value="15 s"><span class="hint">Longer reads are cancelled.</span></div>
+      <div class="field"><label for="lrows">Max rows per page</label><input class="input" id="lrows" value="100" inputmode="numeric"><span class="hint">Record browsing never loads more than this at once.</span></div>
+      <div class="field"><label for="lidle">Idle connection timeout</label><input class="input" id="lidle" value="5 min"></div></div>`,
+    ()=>`<h2>Test the connection</h2><p class="hint">StackNerve connects with these settings, checks TLS, signs in, and reads the server version and permissions. Nothing is written.</p>
+      <div class="row"><button class="btn btn-primary" data-act="reg-test">${ic('plug','sm')}Run connection test</button><button class="btn btn-secondary btn-sm" data-act="reg-test-fail">Show a failing test</button></div>
+      ${r.tested===null?'':r.tested==='ok'?`<div class="checks" role="status">${[['ok','Network reachable',`${pg?'pg-prod-a.example.internal:5432':'3 of 3 replica set members'} answered in 18 ms`],['ok','TLS verified','Certificate valid until 2027-08-01, host name matches'],['ok','Signed in','as the profile user'],['ok','Version',pg?'PostgreSQL 16.4':'MongoDB 7.0.12'],['ok',`${r.dbs.size} databases reachable`,[...r.dbs].join(', ')],['warn','Write privileges found','This profile is marked read-only but the login can UPDATE 2 tables. StackNerve will still block changes, but consider removing the privilege.']].map(([k,t,p])=>`<div>${ic(k==='ok'?'checkc':'alert',k)}<span><b>${t}</b><p>${p}</p></span></div>`).join('')}</div>`
+        :`<div class="checks" role="alert">${[['ok','Network reachable','Answered in 22 ms'],['err','TLS verification failed','The certificate is signed by an unknown authority. Upload the CA certificate in the TLS step, or ask the database team which CA they use.'],['info','Not tried','Sign-in, version and database checks run after TLS succeeds.']].map(([k,t,p])=>`<div>${ic(k==='ok'?'checkc':k==='err'?'xc':'info',k)}<span><b>${t}</b><p>${p}</p></span></div>`).join('')}</div>`}`,
+    ()=>`<h2>Review and register</h2><dl class="kv"><dt>Engine</dt><dd>${engineTag(r.engine)}</dd><dt>Where</dt><dd>${esc(PROJECTS.find(p=>p.id===S.project).name)} · ${envTag(S.env)} · Tenant databases</dd><dt>Endpoint</dt><dd class="mono">${pg?'pg-prod-a.example.internal:5432':'docs-prod-1..3.example.internal:27017 · rs0'}</dd><dt>Credential profile</dt><dd class="mono">${pg?'registry_reader':'docs_reader'} · Read only</dd><dt>Secret</dt><dd><span class="secret-mask">••••••••</span></dd><dt>Logical databases</dt><dd class="mono">${[...r.dbs].join(', ')||'—'}</dd><dt>TLS</dt><dd>Verify certificate and host</dd><dt>Limits</dt><dd>10 connections · 15 s timeout · 100 rows per page</dd><dt>Connection test</dt><dd>${r.tested==='ok'?`<span class="out-ok">${ic('checkc','sm')}Passed with 1 warning</span>`:`<span class="out-fail">${ic('xc','sm')}Not passed yet</span>`}</dd></dl>
+      ${r.tested!=='ok'?`<div class="alert a-warn">${ic('alert')}<div><b>Run a passing connection test first</b><p>StackNerve only registers connections it has reached successfully.</p></div></div>`:''}
+      <div class="row"><button class="btn btn-primary" data-act="reg-submit" ${r.tested==='ok'?'':'disabled'}>${ic('check','sm')}Register database</button><span class="hint">Recorded in the audit log. Developers see it once they have permissions on it.</span></div>`];
+  return pageH('Register a database',`Adds a server, a credential profile and its logical databases to <b>${esc(PROJECTS.find(p=>p.id===S.project).name)}</b> · ${S.env}.`,`<button class="btn btn-ghost" data-act="go" data-r="connections">Cancel</button>`)+
+   (caps().register?`<div class="wiz"><nav class="card" aria-label="Registration steps"><ol class="wsteps">${REG_STEPS.map((t,i)=>`<li class="${i<r.step?'done':''}"><button data-act="reg-step" data-v="${i}" ${i===r.step?'aria-current="step"':''}><span class="n">${i<r.step?ic('check','xs'):i+1}</span>${t}</button></li>`).join('')}</ol></nav>
+   <section class="card"><div class="card-b stack">${body[r.step]()}<div class="row" style="border-top:1px solid var(--border);padding-top:14px">${r.step>0?`<button class="btn btn-secondary" data-act="reg-step" data-v="${r.step-1}">${ic('chevl','sm')}Back</button>`:''}${r.step<REG_STEPS.length-1?`<button class="btn btn-primary" data-act="reg-step" data-v="${r.step+1}" style="margin-left:auto">Continue${ic('chevr','sm')}</button>`:''}</div></div></section></div>`
+   :`<div class="card"><div class="empty err"><div class="art">${ic('lock','lg')}</div><h1 tabindex="-1" style="font-size:18px">Only Organization Admins register databases</h1><p>You can use the databases you're given access to. Switch the prototype role to "Organization Admin" to see this flow.</p></div></div>`)}
+
+/* ---------------- 4. Database overview ---------------- */
+function overview(){const d=curDb();const s=d.server;const mongo=s.engine==='mongo';const c=caps();
+  return pageH(`<span class="mono">${d.db.name}</span>`,`${mongo?'Cluster':'Server'} <span class="mono">${esc(s.host)}</span> · credential profile <span class="mono">${d.profile.name}</span> (${d.profile.mode})`,
+    `<button class="btn btn-secondary" data-act="refresh-meta">${ic('refresh','sm')}Refresh metadata</button><button class="btn btn-primary" data-act="go" data-r="schema">${ic('schema','sm')}Open schema</button>`)+
+  stateGate('overview',`<div class="g g4">
+    <div class="card metric"><span class="k">${ic('plug','sm')}Connection</span><span class="v" style="font-size:16px">${statusTag(s.status)}</span><span class="hint">${s.status==='degraded'?'1 of 3 recent checks timed out':'Checked 2 min ago'}</span></div>
+    <div class="card metric"><span class="k">${ic('db','sm')}Engine</span><span class="v" style="font-size:16px">${s.version}</span><span class="hint">${mongo?'Replica set rs0 · 3 members':'Server encoding UTF8'}</span></div>
+    <div class="card metric"><span class="k">${ic('layers','sm')}Connection pool</span><span class="v num" style="font-size:20px">3 <small class="muted" style="font-size:13px">in use of 10</small></span><div class="meterbar"><i style="width:30%"></i></div></div>
+    <div class="card metric"><span class="k">${ic('schema','sm')}Schema discovery</span><span class="v" style="font-size:16px"><span class="out-ok">${ic('checkc','sm')}Up to date</span></span><span class="hint">Last refresh 20 Dec 2026, 08:15 UTC</span></div></div>
+  <div class="g g2"><section class="card"><div class="card-h"><h2>Server</h2>${illus}</div><div class="card-b"><dl class="kv"><dt>${mongo?'Hosts':'Host'}</dt><dd class="mono">${esc(s.host)}:${s.port}</dd><dt>Engine</dt><dd>${engineTag(s.engine)} ${s.version}</dd><dt>Environment</dt><dd>${envTag(S.env)}</dd><dt>TLS</dt><dd>Verified · TLS 1.3</dd><dt>Statement timeout</dt><dd>15 s</dd><dt>Max rows per page</dt><dd>100</dd><dt>Metadata refreshed</dt><dd>20 Dec 2026, 08:15 UTC by schedule · next 14:15 UTC</dd></dl></div></section>
+  <section class="card"><div class="card-h"><h2>Logical databases on this profile</h2><span class="badge b-neutral">${d.profile.dbs.length}</span></div><div class="tw"><table class="t"><thead><tr><th>Database</th><th>${mongo?'Collections':'Tables'}</th><th>Discovery</th><th><span class="sr">Open</span></th></tr></thead><tbody>${d.profile.dbs.map((x,i)=>`<tr class="click" tabindex="0" data-act="pick-db" data-v="${x.name}"><td class="mono">${x.name}${x.name===d.db.name?' <span class="badge b-info">current</span>':''}</td><td class="num">${mongo?2:5}</td><td>${i===2?`<span class="out-deny">${ic('clock','sm')}Refreshing…</span>`:`<span class="out-ok">${ic('checkc','sm')}Current</span>`}</td><td>${ic('chevr','sm')}</td></tr>`).join('')}</tbody></table></div></section></div>
+  <section class="card"><div class="card-h"><h2>What you can do here</h2><span class="hint">From your permissions and this profile's access mode</span></div><div class="card-b row">
+    ${[['schema','Explore schema','schema',true],['records','Browse records','grid',c.browse],['relationships','Follow relationships','link',c.browse],['compare','Compare schemas','compare',c.schema],['update','Safe update','pen',c.propose&&!d.profile.mode.startsWith('Read only')],['bulk','Bulk tenant operation','layers',c.bulk&&!d.profile.mode.startsWith('Read only')]].map(([r,t,i,ok])=>`<button class="btn btn-secondary" data-act="go" data-r="${r}" ${ok?'':'disabled title="Not available with your permissions or this read-only profile"'}>${ic(i,'sm')}${t}</button>`).join('')}
+    ${d.profile.mode.startsWith('Read only')?`<p class="hint" style="width:100%">This profile is read-only, so changes are off. Switch to <span class="mono">registry_writer</span> in the Connections tree if you have change access.</p>`:''}</div></section>`)}
+
+/* ---------------- 5. Schema explorer ---------------- */
+function schema(){const mongo=engineOf()==='mongo';
+  return pageH('Schema explorer',mongo?`Collections in <span class="mono">${S.db}</span>. MongoDB doesn't enforce a schema: StackNerve shows validators, indexes and the fields it finds in a sample.`:`Tables, columns, keys, indexes and constraints in <span class="mono">${S.db}</span>, read from the database catalog.`,
+    `<span class="hint">Metadata refreshed 08:15 UTC</span><button class="btn btn-secondary btn-sm" data-act="refresh-meta">${ic('refresh','sm')}Refresh</button>`)+
+  stateGate('schema',mongo?mongoSchema():pgSchema())}
+function pgSchema(){const T=PG_SCHEMA.registry;const t=T[S.table];
+  const list=`<ul class="tree" role="tree" aria-label="Schemas and tables"><li><button class="node" aria-expanded="true">${'<span class="tw2">'+ic('chevr','xs')+'</span>'}${ic('layers','sm lvl-ic')}<b class="mono">registry</b><small>schema</small></button><ul>${Object.keys(T).map(n=>`<li><button class="node" data-act="table" data-v="${n}" ${n===S.table?'aria-current="true"':''}><span class="tw2"></span>${ic('grid','sm lvl-ic')}<span class="mono">${n}</span><small>${T[n].rows}</small></button></li>`).join('')}</ul></li><li><button class="node" aria-expanded="false"><span class="tw2">${ic('chevr','xs')}</span>${ic('layers','sm lvl-ic')}<span class="mono">public</span><small>schema · 0 tables</small></button></li></ul>`;
+  const tabs=[['columns','Columns',t.cols.length],['keys','Keys & relationships',''],['indexes','Indexes',t.idx.length],['constraints','Constraints',t.cons.length]];
+  const rels=relsFor(S.table);
+  const body={columns:`<div class="tw"><table class="t"><thead><tr><th>Column</th><th>Type</th><th>Key</th><th>Notes</th></tr></thead><tbody>${t.cols.map(c=>`<tr><td class="mono"><b>${c[0]}</b></td><td class="mono">${c[1]}</td><td>${c[2]==='PK'?'<span class="pk">PK</span>':c[2]==='FK'?'<span class="fk">FK</span>':''}</td><td class="muted" style="white-space:normal">${esc(c[3]||'')}</td></tr>`).join('')}</tbody></table></div>`,
+    keys:`<div class="card-b stack"><dl class="kv"><dt>Primary key</dt><dd class="mono">(${t.cols.filter(c=>c[2]==='PK').map(c=>c[0]).join(', ')})</dd></dl>
+      <div class="legend"><span><i class="ln native"></i>Verified native (foreign key)</span><span><i class="ln logical"></i>Configured by an admin (not enforced)</span><span><i class="ln inferred"></i>Inferred, awaiting confirmation</span></div>
+      ${rels.length?`<div class="tw"><table class="t"><thead><tr><th>Direction</th><th>From</th><th>To</th><th>Kind</th></tr></thead><tbody>${rels.map(r=>`<tr><td>${r.dir}</td><td class="mono">${r.from}</td><td class="mono">${r.to}</td><td>${relKind(r.kind)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No relationships for this table.</p>'}
+      <button class="btn btn-secondary btn-sm" data-act="go" data-r="relationships" style="align-self:flex-start">${ic('link','sm')}Open relationship explorer</button></div>`,
+    indexes:`<div class="tw"><table class="t"><thead><tr><th>Index</th><th>Definition</th><th>Kind</th></tr></thead><tbody>${t.idx.map(i=>`<tr><td class="mono">${i[0]}</td><td class="mono">${i[1]}</td><td>${i[2]?`<span class="badge b-neutral">${i[2]}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`,
+    constraints:`<div class="tw"><table class="t"><thead><tr><th>Constraint</th><th>Definition</th></tr></thead><tbody>${t.cons.map(c=>`<tr><td class="mono">${c[0]}</td><td class="mono" style="white-space:normal">${esc(c[1])}</td></tr>`).join('')}</tbody></table></div>`}[S.ttab];
+  return `<div class="split"><section class="card" aria-label="Tables"><div class="toolbar"><div class="input-wrap" style="width:100%">${ic('search','sm')}<input class="input" placeholder="Filter tables" aria-label="Filter tables"></div></div>${list}</section>
+    <section class="card"><div class="card-h"><h2 class="mono">registry.${S.table}</h2>${engineTag('pg')}<span class="badge b-neutral">${t.rows} rows (estimate)</span><div class="row" style="margin-left:auto"><button class="btn btn-secondary btn-sm" data-act="go" data-r="records">${ic('grid','sm')}Browse records</button></div></div>
+    <div class="tabs" role="tablist" style="padding:0 16px">${tabs.map(([k,l,n])=>`<button role="tab" aria-selected="${S.ttab===k}" data-act="ttab" data-v="${k}">${l}${n!==''?` <span class="count">${n}</span>`:''}</button>`).join('')}</div>${body}</section></div>`}
+function mongoSchema(){const C=MONGO.documents_alpha;const c=C[S.coll];const canSample=caps().browse;
+  return `<div class="alert a-info">${ic('info')}<div><b>Document structure, not a relational schema</b><p>Fields below come from a sample of 1,000 documents; other documents may differ. Relationships between collections are never enforced by MongoDB, so they appear only as admin-configured or inferred links.</p></div></div>
+  <div class="split"><section class="card"><ul class="tree" role="tree" aria-label="Collections"><li><button class="node" aria-expanded="true"><span class="tw2">${ic('chevr','xs')}</span>${ic('db','sm lvl-ic')}<b class="mono">${S.db.startsWith('documents')?S.db:'documents_alpha'}</b><small>database</small></button><ul>${Object.keys(C).map(n=>`<li><button class="node" data-act="coll" data-v="${n}" ${n===S.coll?'aria-current="true"':''}><span class="tw2"></span>${ic('file','sm lvl-ic')}<span class="mono">${n}</span><small>${C[n].docs}</small></button></li>`).join('')}</ul></li></ul></section>
+  <section class="stack"><div class="card"><div class="card-h"><h2 class="mono">${S.coll}</h2>${engineTag('mongo')}<span class="badge b-neutral">${c.docs} documents (estimate)</span></div>
+    <div class="card-b"><dl class="kv"><dt>Validator</dt><dd>${esc(c.validator)}</dd></dl></div>
+    <div class="tw"><table class="t"><thead><tr><th>Field (sampled)</th><th>Observed type</th><th>Present in</th></tr></thead><tbody>${c.fields.map(f=>`<tr><td class="mono"><b>${f[0]}</b></td><td class="mono">${f[1]}</td><td><div class="row" style="flex-wrap:nowrap"><div class="meterbar" style="width:80px"><i style="width:${f[2]}"></i></div><span class="num">${f[2]}</span></div></td></tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><div class="card-h"><h2>Indexes</h2></div><div class="tw"><table class="t"><thead><tr><th>Name</th><th>Keys</th><th>Kind</th></tr></thead><tbody>${c.idx.map(i=>`<tr><td class="mono">${i[0]}</td><td class="mono">${esc(i[1])}</td><td>${i[2]?`<span class="badge b-neutral">${i[2]}</span>`:''}</td></tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><div class="card-h"><h2>Document sample</h2>${illus}${canSample?'':'<span class="badge b-warn">Needs “Browse records”</span>'}</div><div class="card-b">${canSample?`<div class="docview" tabindex="0" aria-label="Sample document">{
+  <span class="k">"_id"</span>: <span class="m">ObjectId("…a41f")</span>,
+  <span class="k">"registrant_id"</span>: <span class="n">10017</span>,
+  <span class="k">"kind"</span>: <span class="s">"certificate"</span>,
+  <span class="k">"uploaded_at"</span>: <span class="m">ISODate("2026-11-02T10:14:00Z")</span>,
+  <span class="k">"pages"</span>: <span class="n">2</span>,
+  <span class="k">"review"</span>: { <span class="k">"state"</span>: <span class="s">"accepted"</span> }
+}</div><p class="hint" style="margin-top:8px">One document at a time, read with your permissions. Fields marked sensitive by an admin are masked.</p>`:'<p class="hint">You can see structure but not document contents.</p>'}</div></div></section></div>`}
+
+/* ---------------- 6. Relationship explorer ---------------- */
+const relKind=k=>({native:`<span class="rel-native row" style="gap:5px">${ic('lock','xs')}<b>Verified native</b></span>`,logical:`<span class="rel-logical row" style="gap:5px">${ic('link','xs')}<b>Admin-configured</b></span>`,inferred:`<span class="rel-inferred row" style="gap:5px">${ic('help','xs')}<b>Inferred · unconfirmed</b></span>`})[k];
+function relsFor(t){const all=[{from:'registrations.registrant_id',to:'registrants.id',kind:'native',p:'registrants',c:'registrations'},{from:'fee_payments.registration_id',to:'registrations.id',kind:'native',p:'registrations',c:'fee_payments'},{from:'addresses.registrant_ref',to:'registrants.id',kind:'logical',p:'registrants',c:'addresses'},{from:'case_notes.subject_registrant',to:'registrants.id',kind:'inferred',p:'registrants',c:'case_notes'},{from:'registrant_documents.registrant_id (MongoDB)',to:'registrants.id',kind:'logical',p:'registrants',c:'registrant_documents'}];
+  return all.filter(r=>r.p===t||r.c===t).map(r=>({...r,dir:r.c===t?'Parent':'Child'}))}
+function relationships(){const R=S.rel;const f=R.focus;const c=caps();
+  const focusRec=f.t==='registrations'?{title:`registrations #${f.id}`,kv:[['category','standard'],['status','pending'],['valid_to','2027-03-31']]}:{title:`registrants #${f.id}`,kv:[['reference_no','SAMPLE-005119'],['full_name','Sample Person 017'],['status','active']]};
+  const parents=f.t==='registrations'?[{t:'registrants',id:10017,kind:'native',via:'registrations.registrant_id → registrants.id',kv:[['full_name','Sample Person 017'],['status','active']]}]:[];
+  const children=f.t==='registrations'?[{t:'fee_payments',kind:'native',via:'fee_payments.registration_id',count:R.kids,total:31}]
+    :[{t:'registrations',kind:'native',via:'registrations.registrant_id',count:3,total:3},{t:'addresses',kind:'logical',via:'addresses.registrant_ref (configured by sample.admin)',count:1,total:1},{t:'registrant_documents',kind:'logical',via:'MongoDB documents_alpha · registrant_id',count:4,total:4,engine:'mongo'},...(R.showInferred?[{t:'case_notes',kind:'inferred',via:'case_notes.subject_registrant (name + value match 98%)',count:2,total:2}]:[])];
+  const node=(n,isParent)=>`<button class="rnode ${n.kind}" data-act="rel-focus" data-t="${n.t}" data-id="${n.id||''}"><span class="h">${n.engine?engineTag('mongo'):''}<span class="mono">${n.t}${n.id?' #'+n.id:''}</span></span><span class="via">${esc(n.via)}</span>${relKind(n.kind)}
+    ${n.kv?`<span class="kvs">${n.kv.map(([k,v])=>`<span>${k}</span><span class="mono">${esc(v)}</span>`).join('')}</span>`:''}
+    ${n.count!==undefined?`<span class="hint">${isParent?'':`${Math.min(n.count,n.total)} of ${n.total} related ${n.total===1?'record':'records'} loaded`}</span>`:''}</button>
+    ${n.kind==='inferred'?(c.confirmRel?`<div class="row" style="margin-top:-4px">${R.decided[n.t]?`<span class="badge ${R.decided[n.t]==='yes'?'b-ok':'b-neutral'}">${R.decided[n.t]==='yes'?'Confirmed as logical relationship':'Rejected'}</span>`:`<button class="btn btn-secondary btn-sm" data-act="rel-decide" data-t="${n.t}" data-v="yes">${ic('check','xs')}Confirm</button><button class="btn btn-ghost btn-sm" data-act="rel-decide" data-t="${n.t}" data-v="no">Reject</button>`}</div>`:`<span class="hint" style="margin-top:-4px">An Organization Admin can confirm or reject this.</span>`):''}
+    ${n.count!==undefined&&n.count<n.total?`<div class="lazy"><span>${n.total-n.count} more not loaded</span><button class="btn btn-secondary btn-sm" data-act="rel-more">Load 10 more</button></div>`:''}`;
+  return pageH('Relationship explorer',`Start from one record and follow its parents and children. Only the records next to the focus are loaded; expand a node to go further.`,
+    `<label class="row" style="gap:8px;font-size:13px"><button class="switch brand" role="switch" aria-checked="${R.showInferred}" data-act="rel-inferred" aria-label="Show inferred relationships"></button>Show inferred</label>`)+
+  `<div class="legend card" style="padding:10px 14px"><span><i class="ln native"></i><b>Verified native</b>: foreign key enforced by the database</span><span><i class="ln logical"></i><b>Admin-configured</b>: logical link, not enforced</span><span><i class="ln inferred"></i><b>Inferred</b>: suggested from names and values, awaiting confirmation; never treated as a constraint</span></div>`+
+  stateGate('rel',`<section class="card"><div class="card-b"><div class="graph">
+    <div class="col"><h3>Parents</h3>${parents.length?parents.map(p=>node(p,true)).join(''):'<p class="hint">No parent records: this is a top-level record.</p>'}</div>
+    <div class="wire" aria-hidden="true"></div>
+    <div class="col"><h3>Focus</h3><div class="rnode focus"><span class="h">${ic('target','sm')}<span class="mono">${focusRec.title}</span></span><span class="kvs">${focusRec.kv.map(([k,v])=>`<span>${k}</span><span class="mono">${esc(v)}</span>`).join('')}</span><span class="hint">${S.db} · ${envTag(S.env)}</span></div>
+      <div class="row"><button class="btn btn-secondary btn-sm" data-act="go" data-r="records">${ic('grid','sm')}Open in records</button>${c.propose?`<button class="btn btn-secondary btn-sm" data-act="go" data-r="update">${ic('pen','sm')}Change a value</button>`:''}</div></div>
+    <div class="wire" aria-hidden="true"></div>
+    <div class="col"><h3>Children</h3>${children.map(n=>node(n,false)).join('')}</div></div></div>
+    <div class="pager"><span>Showing the 1-hop neighbourhood. Large graphs load in pages of 10 per relationship.</span><div class="btns">${f.t!=='registrants'?`<button class="btn btn-secondary btn-sm" data-act="rel-focus" data-t="registrants" data-id="10017">${ic('arrow-up','sm')}Go to parent</button>`:`<button class="btn btn-secondary btn-sm" data-act="rel-focus" data-t="registrations" data-id="20417">Back to registrations #20417</button>`}</div></div></section>`)}
+
+/* ---------------- 7. Record explorer ---------------- */
+function records(){const R=S.rec;const PAGE=25;const c=caps();
+  let rows=RECORDS.filter(r=>(!R.q||(r.full_name+r.reference_no+r.id).toLowerCase().includes(R.q.toLowerCase()))&&(!R.status||r.status===R.status));
+  rows=rows.sort((a,b)=>(a[R.sort]>b[R.sort]?1:-1)*R.dir);const page=rows.slice(R.page*PAGE,R.page*PAGE+PAGE);
+  const th=(k,l)=>`<th aria-sort="${R.sort===k?(R.dir>0?'ascending':'descending'):'none'}"><button class="sortbtn" data-act="sort" data-v="${k}">${l}${R.sort===k?ic(R.dir>0?'arrow-up':'chev','xs'):''}</button></th>`;
+  return pageH(`Records · <span class="mono">registry.registrants</span>`,`Browse ${'≈ 48,200'} rows 25 at a time. Search and filters run on the server; StackNerve never loads a whole table into the browser.`,`${illus}`)+
+  stateGate(rows.length?'records':'records',`<section class="card"><div class="toolbar"><div class="input-wrap">${ic('search','sm')}<input class="input" id="recQ" placeholder="Search name, reference or ID" value="${esc(R.q)}" aria-label="Search records"></div>
+    <select class="select" style="width:auto" data-f="rec-status" aria-label="Status filter"><option value="">Any status</option>${['active','lapsed','removed'].map(s=>`<option ${R.status===s?'selected':''}>${s}</option>`).join('')}</select>
+    <button class="btn btn-secondary btn-sm" data-act="rec-search">${ic('filter','sm')}Apply</button><span class="hint" style="margin-left:auto">Columns: 5 of 6 shown</span></div>
+    ${rows.length?`<div class="tw"><table class="t"><thead><tr>${th('id','id')}${th('reference_no','reference_no')}${th('full_name','full_name')}${th('status','status')}${th('registered_on','registered_on')}<th><span class="sr">Open</span></th></tr></thead><tbody>${page.map(r=>`<tr class="click" tabindex="0" data-act="open-rec" data-v="${r.id}"><td class="mono"><span class="pk">PK</span> ${r.id}</td><td class="mono">${r.reference_no}</td><td>${r.full_name}</td><td><span class="badge ${r.status==='active'?'b-ok':r.status==='lapsed'?'b-warn':'b-neutral'}">${r.status}</span></td><td class="mono">${r.registered_on}</td><td>${ic('chevr','sm')}</td></tr>`).join('')}</tbody></table></div>
+    <div class="pager"><span>Rows ${R.page*PAGE+1}–${R.page*PAGE+page.length} · ${R.q||R.status?`${rows.length} matches in this sample`:'≈ 48,200 in table (estimate)'}</span><div class="btns"><button class="btn btn-secondary btn-sm" data-act="page" data-v="-1" ${R.page?'':'disabled'}>${ic('chevl','sm')}Previous</button><button class="btn btn-secondary btn-sm" data-act="page" data-v="1" ${(R.page+1)*PAGE<rows.length?'':'disabled'}>Next${ic('chevr','sm')}</button></div></div>`
+    :`<div class="empty"><div class="art">${ic('search','lg')}</div><h3>No records match</h3><p>Try a different search or clear the status filter.</p></div>`}</section>`)}
+function openRecord(id){const r=RECORDS.find(x=>x.id===+id);const c=caps();
+  drawer.innerHTML=`<div class="dr-h"><div class="dlg-ic">${ic('grid')}</div><div style="flex:1;min-width:0"><h2 id="drTitle" class="mono">registrants #${r.id}</h2><p class="hint">${S.db} · ${envTag(S.env)} · read ${'just now'}</p></div><button class="btn btn-ghost btn-icon btn-sm" data-act="dr-close" aria-label="Close">${ic('x')}</button></div>
+  <div class="dr-b"><section class="dr-sec"><h3>Fields</h3><dl class="kv">${[['id',r.id,'bigint · PK'],['reference_no',r.reference_no,'varchar(20) · unique'],['full_name',r.full_name,'varchar(200)'],['status',r.status,'registrant_status'],['registered_on',r.registered_on,'date'],['updated_at','2026-12-18T09:02:11Z','timestamptz']].map(([k,v,t])=>`<dt class="mono">${k}<br><small class="muted">${t}</small></dt><dd class="mono">${esc(v)}</dd>`).join('')}</dl></section>
+  <section class="dr-sec"><h3>Related records</h3><div class="stack" style="gap:8px">${[['registrations','native',3],['addresses','logical',1],['registrant_documents','logical',4],['case_notes','inferred',2]].map(([t,k,n])=>`<button class="rnode ${k}" data-act="rel-from-rec" data-id="${r.id}"><span class="h"><span class="mono">${t}</span><span class="badge b-neutral" style="margin-left:auto">${n}</span></span>${relKind(k)}</button>`).join('')}</div></section>
+  <section class="dr-sec"><h3>Change</h3>${c.propose?`<button class="btn btn-primary btn-sm" data-act="edit-rec">${ic('pen','sm')}Change a value with preview</button><p class="hint" style="margin-top:6px">Opens a safe update: you see the impact before anything runs.</p>`:`<p class="hint">You can view this record. Changing it needs “Propose changes”.</p>`}</section></div>`;
+  drawer.showModal()}
+
+/* ---------------- 8. Schema comparison ---------------- */
+const DIFFS=[
+  {obj:'registrations.renewal_due',kind:'Column',detail:'Missing in target',t:{tenant_bravo:'same',tenant_charlie:'potential',tenant_delta:'same',tenant_echo:'same',tenant_foxtrot:'same'}},
+  {obj:'fee_payments.amount',kind:'Data type',detail:'numeric(10,2) → numeric(12,2)',t:{tenant_bravo:'compatible',tenant_charlie:'same',tenant_delta:'compatible',tenant_echo:'same',tenant_foxtrot:'same'}},
+  {obj:'registrations_registrant_fk',kind:'Foreign key',detail:'Missing in target',t:{tenant_bravo:'same',tenant_charlie:'same',tenant_delta:'same',tenant_echo:'breaking',tenant_foxtrot:'same'}},
+  {obj:'registrants.middle_name',kind:'Column',detail:'Only in target',t:{tenant_bravo:'same',tenant_charlie:'same',tenant_delta:'intentional',tenant_echo:'same',tenant_foxtrot:'same'}},
+  {obj:'registrations_status_idx',kind:'Index',detail:'Missing in target',t:{tenant_bravo:'compatible',tenant_charlie:'compatible',tenant_delta:'same',tenant_echo:'same',tenant_foxtrot:'same'}},
+  {obj:'registrations_status_check',kind:'Constraint',detail:"Adds 'withdrawn' to allowed values",t:{tenant_bravo:'same',tenant_charlie:'same',tenant_delta:'unreviewed',tenant_echo:'same',tenant_foxtrot:'unreviewed'}},
+  {obj:'registrants.id',kind:'Primary key',detail:'bigint → integer',t:{tenant_bravo:'same',tenant_charlie:'same',tenant_delta:'same',tenant_echo:'same',tenant_foxtrot:'breaking'}}];
+const CLS={compatible:'Compatible',potential:'Potentially breaking',breaking:'Breaking',intentional:'Intentional',unreviewed:'Unreviewed'};
+const clsTag=k=>k==='same'?`<span class="muted" aria-label="No difference">—</span>`:`<span class="cls ${k}">${CLS[k]}</span>`;
+function compare(){const C=S.cmp;const targets=[...C.targets];
+  const shown=DIFFS.filter(d=>targets.some(t=>d.t[t]&&d.t[t]!=='same')).filter(d=>!C.filter||targets.some(t=>d.t[t]===C.filter));
+  const counts=Object.keys(CLS).map(k=>[k,DIFFS.reduce((n,d)=>n+targets.filter(t=>d.t[t]===k).length,0)]);
+  return pageH('Schema comparison','Compare one baseline with several tenant databases or environments. Each difference is classified by the server; you can mark reviewed differences as intentional.')+
+  `<section class="card"><div class="card-b stack"><div class="form-g">
+    <div class="field"><label for="cmpBase">Baseline</label><select class="select mono" id="cmpBase" data-f="cmp-base">${ALL_TENANTS.map(t=>`<option ${t===C.base?'selected':''}>${t}</option>`).join('')}<option>tenant_alpha · UAT</option></select><span class="hint">The reference schema. Usually your template tenant or the environment you're promoting from.</span></div>
+    <div class="field"><span style="font-size:13px;font-weight:600">Targets</span><div class="pill-sel" role="group" aria-label="Target databases">${ALL_TENANTS.filter(t=>t!==C.base).map(t=>`<label><input type="checkbox" data-f="cmp-t" value="${t}" ${C.targets.has(t)?'checked':''}>${t}</label>`).join('')}</div><span class="hint">Each target is compared independently.</span></div></div>
+    <div class="row"><button class="btn btn-primary" data-act="cmp-run">${ic('compare','sm')}Compare ${targets.length} target${targets.length===1?'':'s'}</button><span class="hint">Compares tables, columns, types, keys, indexes and constraints${engineOf()==='mongo'?' (validators for MongoDB)':''}.</span></div></div></section>`+
+  stateGate('cmp',C.ran&&targets.length?`<div class="row">${counts.map(([k,n])=>`<button class="cls ${k}" data-act="cmp-filter" data-v="${k}" aria-pressed="${C.filter===k}" style="cursor:pointer;${C.filter&&C.filter!==k?'opacity:.5':''}">${CLS[k]} · ${n}</button>`).join('')}${C.filter?`<button class="btn btn-ghost btn-sm" data-act="cmp-filter" data-v="">Clear</button>`:''}</div>
+  <section class="card"><div class="card-h"><h2>Differences from <span class="mono">${C.base}</span></h2>${illus}<span class="hint" style="margin-left:auto">Compared 20 Dec 2026, 09:51 UTC · metadata as of 08:15</span></div>
+  <div class="tw"><table class="t mtx"><thead><tr><th>Object</th><th>Kind</th><th>Difference</th>${targets.map(t=>`<th class="mono">${t}</th>`).join('')}</tr></thead><tbody>${shown.map(d=>`<tr><td class="mono"><b>${d.obj}</b></td><td>${d.kind}</td><td class="muted" style="white-space:normal;min-width:180px">${esc(d.detail)}</td>${targets.map(t=>`<td>${clsTag(d.t[t]||'same')}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${3+targets.length}"><div class="empty"><h3>No differences in this category</h3></div></td></tr>`}</tbody></table></div>
+  <div class="pager"><span>${shown.length} objects differ · tables and columns that match everywhere are hidden</span></div></section>
+  <div class="alert a-neutral">${ic('info')}<div><b>Where the classifications come from</b><p>The server decides compatibility for each engine and records who marked a difference as intentional. This page only displays those results.</p></div></div>`:`<div class="card"><div class="empty"><div class="art">${ic('compare','lg')}</div><h3>Pick at least one target</h3><p>Choose the databases to compare against <span class="mono">${C.base}</span>.</p></div></div>`)}
+
+/* ---------------- 9. Safe update ---------------- */
+const SU_STEPS=['Inspect','Validate','Preview','Confirm','Execute','Verify','Audit'];
+function update(){const U=S.su;const c=caps();const d=curDb();const ro=d.profile.mode.startsWith('Read only');
+  const pk=U.pk;const field=pk?'registrants.id':'registrations.status';const from=pk?'10017':"'pending'";const to=pk?'90017':"'approved'";
+  const checks=pk?[['err','Primary-key change','Changing a primary key rewrites the identity of this record. 3 registrations, 1 address and 4 MongoDB documents point at 10017; the foreign key uses ON DELETE RESTRICT and no ON UPDATE CASCADE, so the change would fail or orphan logical links.'],['warn','Logical links won\'t follow','addresses.registrant_ref and registrant_documents.registrant_id are not enforced; StackNerve would have to update them separately, outside this transaction.'],['info','Needs an approved plan','Primary-key changes need a second approver and a migration plan. They can\'t run from this screen.']]
+    :[['ok','Permission','You have “Execute approved changes” on '+S.db+'.'],[ro?'err':'ok','Credential profile',ro?'registry_reader is read-only. Switch to registry_writer.':'registry_writer can UPDATE registry.registrations.'],['ok','Constraint check',"'approved' is allowed by registrations_status_check."],['ok','Schema compatibility','Column and type match the metadata from 08:15 UTC.'],['warn','Related records','31 fee_payments reference this registration. They are not changed.'],...(isProd()?[['warn','Production environment','This changes live data in PROD.']]:[])];
+  const blocked=pk||ro||!c.execute;
+  const stepBody=[
+    `<div class="vbox"><div class="from"><small>Current value</small><code>${from}</code><span class="hint mono">${field} · row id ${pk?'10017':'20417'}</span></div><div class="arrow">${ic('chevr')}</div><div class="to"><small>Proposed value</small><code>${to}</code><span class="hint">${pk?'New primary key':'Typed by you'}</span></div></div>
+     <dl class="kv"><dt>Target</dt><dd class="mono">${S.db} · ${pk?'registrants':'registrations'} WHERE id = ${pk?'10017':'20417'}</dd><dt>Read at</dt><dd>09:58:12 UTC (row version 14)</dd></dl>`,
+    `<div class="checks">${checks.map(([k,t,p])=>`<div>${ic(k==='ok'?'checkc':k==='err'?'xc':k==='info'?'info':'alert',k)}<span><b>${t}</b><p>${p}</p></span></div>`).join('')}</div>`,
+    `<dl class="kv"><dt>Affected records</dt><dd><b class="num">1</b> row (estimate from the primary key: exact)</dd><dt>Dependencies</dt><dd>31 fee_payments rows reference it (unchanged)</dd><dt>Runs as</dt><dd>One transaction in ${S.db}, with a 15 s timeout; rolled back if more than 1 row would change</dd><dt>Statement</dt><dd class="hint">Built and run by the server. Not shown or stored, per the audit policy.</dd></dl>`,
+    `${isProd()?`<div class="alert a-err">${ic('alert')}<div><b>You are changing production data</b><p>${S.db} on ${esc(d.server.host)} is live. Double-check the environment in the bar above.</p></div></div>`:''}
+     <label class="check-row"><input type="checkbox" class="check" data-f="su-ack" ${U.ack?'checked':''}><span>I've checked the preview: <b>1 row</b> in <span class="mono">${S.db}</span> (${S.env}) changes from ${from} to ${to}.</span></label>`,
+    `<div class="checks" role="status"><div>${ic('checkc','ok')}<span><b>Executed</b><p>1 row updated in 42 ms. Transaction committed.</p></span></div></div>`,
+    `<div class="checks"><div>${ic('checkc','ok')}<span><b>Verified</b><p>Re-read the row: status = 'approved', row version 15. No other rows changed.</p></span></div></div>`,
+    `<dl class="kv"><dt>Audit event</dt><dd class="mono">data.update · success</dd><dt>Recorded</dt><dd>who, when, ${S.db}, table, row id, duration, 1 affected row</dd><dt>Not recorded</dt><dd>old and new values, SQL text, parameters</dd></dl><button class="btn btn-secondary btn-sm" data-act="su-reset" style="align-self:flex-start">Start another change</button>`];
+  const canNext=U.step===3?U.ack&&!blocked:U.step<2||(U.step===2&&!blocked)||U.step>3;
+  return pageH('Safe update','Every change goes through the same path. You see its impact before anything runs, and the result is verified and audited.',
+    `<div class="seg" role="group" aria-label="Example"><button aria-pressed="${!pk}" data-act="su-pk" data-v="0">Status change</button><button aria-pressed="${pk}" data-act="su-pk" data-v="1">Primary-key change</button></div>`)+
+  `<section class="card"><div class="card-b stack"><ol class="pipeline" aria-label="Update steps">${SU_STEPS.map((t,i)=>`<li class="${i<U.step?'done':i===U.step?(blocked&&i===1?'fail':'cur'):''}" ${i===U.step?'aria-current="step"':''}><span class="bar"></span><span>${i<U.step?ic('check','xs'):''}${i+1}. ${t}</span></li>`).join('')}</ol>
+   <h2>${SU_STEPS[U.step]}</h2>${stepBody[U.step]}
+   ${blocked&&U.step>=1&&U.step<=3?`<div class="alert a-err">${ic('ban')}<div><b>This change can't continue here</b><p>${pk?'Primary-key changes need an approved migration plan and a second approver.':ro?'The selected credential profile is read-only.':'You don\'t have “Execute approved changes”. You can still inspect and validate.'}</p></div></div>`:''}
+   <div class="row" style="border-top:1px solid var(--border);padding-top:14px">${U.step>0&&U.step<4?`<button class="btn btn-secondary" data-act="su-step" data-v="${U.step-1}">${ic('chevl','sm')}Back</button>`:''}
+   ${U.step<6?`<button class="btn ${U.step===3?'btn-danger':'btn-primary'}" data-act="su-step" data-v="${U.step+1}" style="margin-left:auto" ${canNext?'':'disabled'}>${U.step===3?'Execute change':U.step===4?'Verify':U.step===5?'View audit record':'Continue'}${ic('chevr','sm')}</button>`:''}</div></div></section>`}
+
+/* ---------------- 10. Bulk tenant operation ---------------- */
+const BULK={tenant_alpha:{compat:'compatible',rows:1,elig:true,res:'ok'},tenant_bravo:{compat:'compatible',rows:1,elig:true,res:'ok'},tenant_charlie:{compat:'breaking',rows:null,elig:false,why:'registrations.renewal_due is missing (potentially breaking for this change)',res:'skipped'},tenant_delta:{compat:'compatible',rows:0,elig:true,res:'noop'},tenant_echo:{compat:'potential',rows:1,elig:true,res:'fail',why:'Server degraded'},tenant_foxtrot:{compat:'compatible',rows:2,elig:true,res:'ok'}};
+function bulk(){const B=S.bulk;const sel=[...B.sel];const elig=sel.filter(t=>BULK[t].elig);const c=caps();
+  const head=pageH('Bulk tenant operation',`Apply the same change to several tenant databases. Each database gets its own preview, its own transaction and its own result.`)+
+   `<div class="alert a-warn">${ic('alert')}<div><b>Not one atomic transaction</b><p>Tenant databases are independent. Some can succeed while others fail; StackNerve shows each result and what still needs reconciling. Nothing is rolled back across databases.</p></div></div>
+   <section class="card"><div class="card-b"><dl class="kv"><dt>Change</dt><dd class="mono">registrations.status: 'pending' → 'approved' WHERE category = 'standard' AND valid_from = 2027-01-01</dd><dt>Environment</dt><dd>${envTag(S.env)} · ${sel.length} tenants selected</dd></dl></div></section>`;
+  if(!c.bulk)return head+`<div class="card"><div class="empty err"><div class="art">${ic('lock','lg')}</div><h3>You don't have “Bulk tenant operations”</h3><p>Switch the prototype role to “Developer · change access” to see this flow.</p></div></div>`;
+  if(B.stage==='select'||B.stage==='preview'){
+    return head+`<section class="card"><div class="card-h"><h2>${B.stage==='select'?'1. Choose tenant databases':'2. Independent previews'}</h2>${B.stage==='preview'?illus:''}</div>
+    <div class="tw"><table class="t"><thead><tr><th><span class="sr">Select</span></th><th>Tenant database</th><th>Server</th>${B.stage==='preview'?'<th>Compatibility</th><th class="r">Expected rows</th><th>Eligible</th>':''}</tr></thead><tbody>${ALL_TENANTS.map(t=>{const b=BULK[t];const on=B.sel.has(t);const srv=['tenant_echo','tenant_foxtrot'].includes(t)?'pg-prod-b':'pg-prod-a';
+      return `<tr class="tenant-row"><td><input type="checkbox" class="check" data-f="bulk-t" value="${t}" ${on?'checked':''} ${B.stage==='preview'?'disabled':''} aria-label="Include ${t}"></td><td class="mono"><b>${t}</b></td><td class="mono muted">${srv}</td>
+      ${B.stage==='preview'?(on?`<td>${clsTag(b.compat)}</td><td class="r num">${b.rows===null?'—':b.rows}</td><td>${b.elig?`<span class="out-ok">${ic('checkc','sm')}Yes</span>`:`<span class="out-fail" title="${esc(b.why)}">${ic('ban','sm')}Blocked</span><br><small class="muted" style="white-space:normal">${esc(b.why)}</small>`}</td>`:'<td colspan="3" class="muted">Not selected</td>'):''}</tr>`}).join('')}</tbody></table></div>
+    <div class="pager">${B.stage==='select'?`<span>${sel.length} selected</span><div class="btns"><button class="btn btn-primary btn-sm" data-act="bulk-stage" data-v="preview" ${sel.length?'':'disabled'}>Preview each tenant${ic('chevr','sm')}</button></div>`
+      :`<span><b>${elig.length}</b> eligible · <b>${sel.length-elig.length}</b> blocked · <b>${elig.reduce((n,t)=>n+BULK[t].rows,0)}</b> rows expected in total</span><div class="btns"><button class="btn btn-secondary btn-sm" data-act="bulk-stage" data-v="select">${ic('chevl','sm')}Change selection</button><button class="btn btn-danger btn-sm" data-act="bulk-confirm" ${elig.length?'':'disabled'}>Run on ${elig.length} eligible tenants</button></div>`}</div></section>`}
+  /* results */
+  const res=elig.map(t=>({t,...BULK[t]}));const ok=res.filter(r=>r.res==='ok'),noop=res.filter(r=>r.res==='noop'),fail=res.filter(r=>r.res==='fail');
+  return head+`<div class="g g4"><div class="card metric"><span class="k">${ic('checkc','sm')}Succeeded</span><span class="v num" style="color:var(--ok)">${ok.length}</span></div><div class="card metric"><span class="k">${ic('info','sm')}No rows matched</span><span class="v num">${noop.length}</span></div><div class="card metric"><span class="k">${ic('xc','sm')}Failed</span><span class="v num" style="color:var(--err)">${fail.length}</span></div><div class="card metric"><span class="k">${ic('ban','sm')}Blocked, not run</span><span class="v num">${sel.length-elig.length}</span></div></div>
+  <section class="card"><div class="card-h"><h2>3. Results per tenant</h2>${illus}<span class="badge b-warn" style="margin-left:auto">Partially completed</span></div><div class="tw"><table class="t"><thead><tr><th>Tenant database</th><th>Result</th><th class="r">Rows changed</th><th>Verified</th><th>Reconciliation</th></tr></thead><tbody>
+  ${sel.map(t=>{const b=BULK[t];if(!b.elig)return `<tr><td class="mono"><b>${t}</b></td><td><span class="out-deny">${ic('ban','sm')}Blocked</span></td><td class="r">—</td><td>—</td><td><span class="badge b-neutral">Fix schema, then run again</span></td></tr>`;
+    return `<tr><td class="mono"><b>${t}</b></td><td>${b.res==='ok'?`<span class="out-ok">${ic('checkc','sm')}Committed</span>`:b.res==='noop'?`<span class="muted">No rows matched</span>`:`<span class="out-fail">${ic('xc','sm')}Failed: connection timed out</span>`}</td><td class="r num">${b.res==='ok'?b.rows:0}</td><td>${b.res==='ok'?`<span class="out-ok">${ic('check','sm')}Re-read</span>`:'—'}</td><td>${b.res==='fail'?`<span class="badge b-warn">Needs retry · nothing committed</span>`:`<span class="badge b-ok">Complete</span>`}</td></tr>`}).join('')}
+  </tbody></table></div><div class="pager"><span>Each tenant ran in its own transaction. Failed tenants were not changed.</span><div class="btns"><button class="btn btn-secondary btn-sm" data-act="bulk-retry" ${fail.length?'':'disabled'}>${ic('refresh','sm')}Retry ${fail.length} failed</button><button class="btn btn-ghost btn-sm" data-act="bulk-stage" data-v="select">New operation</button></div></div></section>`}
+function bulkConfirm(){const B=S.bulk;const elig=[...B.sel].filter(t=>BULK[t].elig);const word=S.env;
+  dlg.innerHTML=`<form method="dialog"><div class="dlg-b"><div class="dlg-h"><div class="dlg-ic err">${ic('layers','lg')}</div><div><h2>Run on ${elig.length} tenant databases?</h2><p>Each database is changed separately. If one fails, the others keep their changes.</p></div></div>
+  <div class="conseq"><div class="y">${ic('alert','sm')}<span>Up to ${elig.reduce((n,t)=>n+BULK[t].rows,0)} rows change across ${elig.map(t=>`<span class="mono">${t}</span>`).join(', ')}</span></div><div class="n">${ic('ban','sm')}<span>${[...B.sel].length-elig.length} blocked tenant${[...B.sel].length-elig.length===1?'':'s'} won't run</span></div><div class="p">${ic('history','sm')}<span>Each run is recorded in the audit log</span></div></div>
+  <div class="field"><label for="bulkType">Type <b class="mono">${word}</b> to confirm</label><input class="input mono" id="bulkType" autocomplete="off"></div></div>
+  <div class="dlg-f"><button class="btn btn-secondary" value="cancel">Cancel</button><button class="btn btn-danger" value="run" id="bulkRun" disabled>Run on ${elig.length} tenants</button></div></form>`;
+  dlg.onclose=()=>{if(dlg.returnValue==='run'){S.bulk.stage='results';render();toast('Bulk operation finished','2 committed · 1 no rows matched · 1 failed (prototype: nothing ran)')}};
+  dlg.showModal();$('#bulkType').addEventListener('input',e=>{$('#bulkRun').disabled=e.target.value!==word})}
+
+/* ---------------- Render + events ---------------- */
+const SCREENS={home,connections,register,overview,schema,relationships,records,compare,update,bulk};
+function render(){root.innerHTML=shell(S.screen,SCREENS[S.screen]());const p=$('#pScreen');if(p)p.value=S.screen;const pr=$('#pRole');if(pr)pr.value=S.role}
+function go(r){S.screen=r;render();const h=$('#content h1');if(h)h.focus();window.scrollTo(0,0)}
+function toast(t,p){const el=document.createElement('div');el.className='toast';el.innerHTML=`<span class="ti" style="background:var(--ok)">${ic('check','xs')}</span><div><b>${esc(t)}</b><p>${esc(p)}</p></div>`;$('#toasts').append(el);setTimeout(()=>el.remove(),4200)}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
+  if(a==='go')return go(b.dataset.r);
+  if(a==='side-open'){$('#side').classList.toggle('open');return}
+  if(a==='sim'){S.sim=v;syncSim();return render()}
+  if(a==='pick-db'){S.db=v;S.engineView=findDb(v)?.db.engine||'pg';if(drawer.open)drawer.close();return go('overview')}
+  if(a==='pick-db-schema'){S.db=v;return go('schema')}
+  if(a==='tree'){S.sel=v;if(S.tree.open.has(v))S.tree.open.delete(v);else S.tree.open.add(v);return render()}
+  if(a==='tree-all'){topology(S.project,S.env).forEach(g=>{S.tree.open.add('g:'+g.group);g.servers.forEach(s=>{S.tree.open.add('s:'+s.id);s.profiles.forEach(p=>S.tree.open.add('p:'+s.id+':'+p.name))})});return render()}
+  if(a==='reg-step'){S.reg.step=+v;return render()}
+  if(a==='reg-test'){S.reg.tested='ok';return render()}
+  if(a==='reg-test-fail'){S.reg.tested='fail';return render()}
+  if(a==='reg-discover'){toast('Discovery','Prototype: no connection was made.');return}
+  if(a==='reg-submit'){toast('Database registered','Prototype: nothing was saved.');S.reg.step=0;S.reg.tested=null;return go('connections')}
+  if(a==='refresh-meta'){toast('Metadata refresh queued','Prototype: no request was sent.');return}
+  if(a==='table'){S.table=v;S.ttab='columns';return render()}
+  if(a==='ttab'){S.ttab=v;return render()}
+  if(a==='coll'){S.coll=v;return render()}
+  if(a==='rel-focus'){S.rel.focus={t:b.dataset.t,id:+b.dataset.id||10017};S.rel.kids=12;return render()}
+  if(a==='rel-more'){S.rel.kids=Math.min(31,S.rel.kids+10);return render()}
+  if(a==='rel-inferred'){S.rel.showInferred=!S.rel.showInferred;return render()}
+  if(a==='rel-decide'){S.rel.decided[b.dataset.t]=v;return render()}
+  if(a==='rel-from-rec'){drawer.close();S.rel.focus={t:'registrants',id:+b.dataset.id};return go('relationships')}
+  if(a==='sort'){S.rec.dir=S.rec.sort===v?-S.rec.dir:1;S.rec.sort=v;S.rec.page=0;return render()}
+  if(a==='page'){S.rec.page+=+v;return render()}
+  if(a==='rec-search'){S.rec.q=$('#recQ').value;S.rec.page=0;return render()}
+  if(a==='open-rec')return openRecord(v);
+  if(a==='edit-rec'){drawer.close();S.su={step:0,pk:false,ack:false};return go('update')}
+  if(a==='dr-close')return drawer.close();
+  if(a==='cmp-run'){S.cmp.ran=true;S.cmp.filter='';return render()}
+  if(a==='cmp-filter'){S.cmp.filter=S.cmp.filter===v?'':v;return render()}
+  if(a==='su-step'){S.su.step=+v;return render()}
+  if(a==='su-pk'){S.su={step:0,pk:v==='1',ack:false};return render()}
+  if(a==='su-reset'){S.su={step:0,pk:false,ack:false};return render()}
+  if(a==='bulk-stage'){S.bulk.stage=v;return render()}
+  if(a==='bulk-confirm')return bulkConfirm();
+  if(a==='bulk-retry'){toast('Retry queued','Prototype: tenant_echo would run again on its own.');return}
+});
+document.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches('tr.click')){ev.preventDefault();ev.target.click()}if(ev.key==='Enter'&&ev.target.id==='recQ'){S.rec.q=ev.target.value;S.rec.page=0;render()}});
+document.addEventListener('change',ev=>{const t=ev.target,f=t.dataset.f;if(!f)return;
+  if(f==='project'){S.project=t.value;S.db=servers()[0].profiles[0].dbs[0].name;S.sel=null}
+  if(f==='env'){S.env=t.value;S.sel=null;if(!findDb(S.db))S.db=servers()[0].profiles[0].dbs[0].name;toast('Environment switched',`You're now working in ${S.env}.`)}
+  if(f==='db')S.db=t.value;
+  if(f==='reg-engine'){S.reg.engine=t.value;S.reg.dbs=new Set(t.value==='pg'?['tenant_alpha','tenant_bravo']:['documents_alpha']);S.reg.tested=null}
+  if(f==='reg-db'){t.checked?S.reg.dbs.add(t.value):S.reg.dbs.delete(t.value)}
+  if(f==='rec-status'){S.rec.status=t.value;S.rec.page=0}
+  if(f==='cmp-base'){S.cmp.base=t.value.split(' ')[0];S.cmp.targets.delete(S.cmp.base)}
+  if(f==='cmp-t'){t.checked?S.cmp.targets.add(t.value):S.cmp.targets.delete(t.value)}
+  if(f==='su-ack')S.su.ack=t.checked;
+  if(f==='bulk-t'){t.checked?S.bulk.sel.add(t.value):S.bulk.sel.delete(t.value)}
+  render()});
+drawer.addEventListener('click',ev=>{if(ev.target===drawer)drawer.close()});
+
+/* Prototype bar */
+const pScreen=$('#pScreen');pScreen.innerHTML=[['home','1 · Developer workspace'],['connections','2 · Connection explorer'],['register','3 · Register a database'],['overview','4 · Database overview'],['schema','5 · Schema explorer'],['relationships','6 · Relationship explorer'],['records','7 · Record explorer'],['compare','8 · Schema comparison'],['update','9 · Safe update'],['bulk','10 · Bulk tenant operation']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+pScreen.addEventListener('change',()=>go(pScreen.value));
+$('#pRole').addEventListener('change',e=>{S.role=e.target.value;render()});
+$('#pEngine').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.db=b.dataset.engine==='mongo'?'documents_alpha':'tenant_alpha';$$('#pEngine button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+function syncSim(){$$('#pSim button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sim===S.sim))}
+$('#pSim').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.sim=b.dataset.sim;syncSim();render()});
+$$('[data-theme-set]').forEach(b=>b.addEventListener('click',()=>{document.documentElement.dataset.theme=b.dataset.themeSet;$$('[data-theme-set]').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+render();
+})();
+</script>
+</body>
+</html>
