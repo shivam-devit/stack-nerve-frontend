@@ -12,6 +12,7 @@ export type ProblemCode =
   | "organization_slug_taken"
   | "last_organization_admin"
   | "member_not_eligible"
+  | "organization_has_active_admin"
   | "grant_exists"
   | "idempotent_request_already_processed"
   | "idempotency_key_reused"
@@ -79,6 +80,10 @@ export function unreachable(): ApiError {
   return new ApiError(0, API_UNREACHABLE, "The StackNerve API could not be reached");
 }
 
+function formatWait(seconds: number): string {
+  return seconds < 90 ? `${seconds} s` : `${Math.ceil(seconds / 60)} min`;
+}
+
 /** One plain-language sentence per documented code. */
 export function describeError(error: ApiError): string {
   switch (error.code) {
@@ -102,6 +107,8 @@ export function describeError(error: ApiError): string {
       return "This is the organization's last active Organization Admin. Promote another member first.";
     case "member_not_eligible":
       return "This member's current status doesn't allow that action.";
+    case "organization_has_active_admin":
+      return "This organization already has an active Organization Admin, so only its own admins can manage member credentials.";
     case "grant_exists":
       return "This permission is already granted.";
     case "idempotent_request_already_processed":
@@ -114,7 +121,7 @@ export function describeError(error: ApiError): string {
       return "That scope isn't available yet. Only organization-wide grants are supported.";
     case "too_many_attempts":
       return error.retryAfterSeconds
-        ? `Too many attempts. Try again in ${Math.ceil(error.retryAfterSeconds / 60)} min.`
+        ? `Too many attempts. Try again in ${formatWait(error.retryAfterSeconds)}.`
         : "Too many attempts. Wait a few minutes and try again.";
     case API_UNREACHABLE:
       return "StackNerve can't reach its API right now. Try again shortly.";

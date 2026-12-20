@@ -45,6 +45,7 @@ export function ApiErrorState({ error, retryHref, what }: { error: ApiError; ret
 }
 
 export function ForbiddenState({ allowed, current }: { allowed: Role; current: Role }) {
+  const auditHref = current === "ORGANIZATION_ADMIN" ? "/organization/audit" : current === "PLATFORM_SUPER_ADMIN" ? "/platform/audit" : null;
   return (
     <EmptyState
       icon={Lock}
@@ -53,13 +54,20 @@ export function ForbiddenState({ allowed, current }: { allowed: Role; current: R
       className="py-20"
       title="You don't have access to this page"
       action={
-        <Button asChild size="sm" variant="primary">
-          <Link href={ROLE_HOME[current]}>Go to overview</Link>
-        </Button>
+        <div className="flex flex-wrap justify-center gap-2">
+          {auditHref ? (
+            <Button asChild size="sm" variant="primary">
+              <Link href={auditHref}>{current === "ORGANIZATION_ADMIN" ? "Open your organization's audit" : "Open platform audit"}</Link>
+            </Button>
+          ) : null}
+          <Button asChild size="sm" variant={auditHref ? "secondary" : "primary"}>
+            <Link href={ROLE_HOME[current]}>Go to overview</Link>
+          </Button>
+        </div>
       }
     >
-      This page is for {ROLE_LABEL[allowed]}s. You&apos;re signed in as {current === "ORGANIZATION_ADMIN" ? "an" : "a"} {ROLE_LABEL[current]}.
-      The server blocks these requests too; this page only explains it.
+      This page is for {ROLE_LABEL[allowed]}s. You&apos;re signed in as {current === "ORGANIZATION_ADMIN" ? "an" : "a"} {ROLE_LABEL[current]}, so
+      the server refuses these requests (403 forbidden). This page only explains it.
     </EmptyState>
   );
 }

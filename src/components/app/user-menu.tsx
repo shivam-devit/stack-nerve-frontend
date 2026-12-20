@@ -1,97 +1,78 @@
 "use client";
 
-import { LogOut, Monitor, Moon, MoreHorizontal, ShieldCheck, Sun } from "lucide-react";
-import Link from "next/link";
-import { useState } from "react";
+import { LogOut, Moon, Sun } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 
+import { ConfirmDialog } from "./confirm-dialog";
+import { GuardedLink } from "./navigation-guard";
 import { useSignOut } from "./session-clock";
 
-type ThemeChoice = "light" | "dark" | "system";
+const themeListeners = new Set<() => void>();
 
-function readTheme(): ThemeChoice {
-  if (typeof window === "undefined") return "system";
-  const stored = window.localStorage.getItem("sn-theme");
-  return stored === "light" || stored === "dark" ? stored : "system";
+function subscribeTheme(listener: () => void) {
+  themeListeners.add(listener);
+  return () => themeListeners.delete(listener);
 }
 
-/** Theme preference only (never auth data) is kept in localStorage. */
-function applyTheme(choice: ThemeChoice) {
-  if (choice === "system") window.localStorage.removeItem("sn-theme");
-  else window.localStorage.setItem("sn-theme", choice);
-  const dark = choice === "dark" || (choice === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+const isDark = () => document.documentElement.classList.contains("dark");
+
+/** Theme preference only (never authentication data) is kept in localStorage. */
+function setTheme(dark: boolean) {
+  window.localStorage.setItem("sn-theme", dark ? "dark" : "light");
   document.documentElement.classList.toggle("dark", dark);
+  themeListeners.forEach((listener) => listener());
 }
 
+/** Sidebar footer: who is signed in (opens Session & security), sign out, theme. */
 export function UserMenu({ displayName, username, initials }: { displayName: string; username: string; initials: string }) {
   const { signOut, busy } = useSignOut();
-  const [theme, setTheme] = useState<ThemeChoice>(readTheme);
+  const [confirming, setConfirming] = useState(false);
+  // The server can't know the saved theme; the client reads it after hydration.
+  const dark = useSyncExternalStore(subscribeTheme, isDark, () => false);
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-hover"
-          aria-label={`Account menu for ${displayName}`}
-        >
-          <span className="grid size-7 flex-none place-items-center rounded-full bg-[linear-gradient(140deg,#3C4A66,#1B2333)] text-2xs font-semibold text-white">
-            {initials}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold">{displayName}</span>
-            <span className="mono block truncate text-2xs! text-ink-3">{username}</span>
-          </span>
-          <MoreHorizontal className="size-3.5 text-ink-3" aria-hidden />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="w-[232px]">
-        <DropdownMenuLabel className="text-xs text-ink-3">Signed in as {username}</DropdownMenuLabel>
-        <DropdownMenuItem asChild>
-          <Link href="/account" className="no-underline">
-            <ShieldCheck aria-hidden />
-            Account &amp; Security
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-xs text-ink-3">Theme</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={theme}
-          onValueChange={(value) => {
-            const choice: ThemeChoice = value === "light" || value === "dark" ? value : "system";
-            setTheme(choice);
-            applyTheme(choice);
-          }}
-        >
-          <DropdownMenuRadioItem value="light">
-            <Sun aria-hidden />
-            Light
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="dark">
-            <Moon aria-hidden />
-            Dark
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="system">
-            <Monitor aria-hidden />
-            Match system
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" disabled={busy} onSelect={() => void signOut()}>
+    <div className="flex flex-col gap-1">
+      <GuardedLink
+        href="/account"
+        className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-ink no-underline hover:bg-hover"
+        aria-label={`${displayName}: session and security`}
+      >
+        <span className="grid size-7 flex-none place-items-center rounded-full bg-[linear-gradient(140deg,#3C4A66,#1B2333)] text-2xs font-semibold text-white" aria-hidden>
+          {initials}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{displayName}</span>
+          <span className="mono block truncate text-2xs! text-ink-3">{username}</span>
+        </span>
+      </GuardedLink>
+      <div className="flex items-center gap-1">
+        <Button variant="ghost" size="sm" className="flex-1 justify-start" onClick={() => setConfirming(true)} disabled={busy}>
           <LogOut aria-hidden />
           Sign out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={dark ? "Use light theme" : "Use dark theme"}
+          onClick={() => {
+            setTheme(!dark);
+          }}
+        >
+          {dark ? <Sun /> : <Moon />}
+        </Button>
+      </div>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        icon={LogOut}
+        title="Sign out?"
+        description="This ends this session immediately on the server."
+        confirmLabel="Sign out"
+        busy={busy}
+        onConfirm={() => void signOut()}
+      />
+    </div>
   );
 }

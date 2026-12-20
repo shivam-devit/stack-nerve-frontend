@@ -3,7 +3,7 @@ import { cache } from "react";
 
 import { ApiError } from "./api/problem";
 import { hasSessionCookie, serverGet, tryServerGet } from "./api/server";
-import type { CurrentSession, Organization, Role } from "./api/types";
+import type { CurrentSession, Organization } from "./api/types";
 
 export type SessionState =
   | { kind: "ok"; session: CurrentSession; serverNow: number }
@@ -43,17 +43,7 @@ export async function requireSession(): Promise<{ session: CurrentSession; serve
   }
 }
 
-export const ROLE_HOME: Record<Role, string> = {
-  PLATFORM_SUPER_ADMIN: "/platform",
-  ORGANIZATION_ADMIN: "/organization",
-  DEVELOPER: "/workspace",
-};
-
-export const ROLE_LABEL: Record<Role, string> = {
-  PLATFORM_SUPER_ADMIN: "Platform Super Admin",
-  ORGANIZATION_ADMIN: "Organization Admin",
-  DEVELOPER: "Developer",
-};
+export { ROLE_HOME, ROLE_LABEL } from "./roles";
 
 /** The caller's own organization (organization roles only); null when unavailable. */
 export const loadOwnOrganization = cache(async () => {

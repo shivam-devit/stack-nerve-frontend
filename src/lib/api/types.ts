@@ -21,6 +21,7 @@ export type Organization = Schemas["Organization"];
 export type OrganizationSummary = Schemas["OrganizationSummary"];
 export type OrganizationPage = Schemas["OrganizationPage"];
 export type OrganizationCreated = Schemas["OrganizationCreated"];
+export type InitialAdminCredential = Schemas["InitialAdminCredential"];
 export type TemporaryCredential = Schemas["TemporaryCredential"];
 export type Member = Schemas["Member"];
 export type MemberPage = Schemas["MemberPage"];

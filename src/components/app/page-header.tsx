@@ -1,5 +1,6 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+
+import { GuardedLink } from "./navigation-guard";
 
 export type Crumb = { label: string; href?: string };
 
@@ -20,9 +21,9 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
                 {item.label}
               </span>
             ) : (
-              <Link href={item.href} className="rounded-xs px-1 py-0.5 text-ink-2 no-underline hover:bg-hover hover:text-ink">
+              <GuardedLink href={item.href} className="rounded-xs px-1 py-0.5 text-ink-2 no-underline hover:bg-hover hover:text-ink">
                 {item.label}
-              </Link>
+              </GuardedLink>
             )}
           </span>
         );

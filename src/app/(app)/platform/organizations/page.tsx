@@ -62,7 +62,7 @@ export default function OrganizationsPage({ searchParams }: PageProps<"/platform
     <PageFrame crumbs={[{ label: "Platform", href: "/platform" }, { label: "Organizations" }]}>
       <PageHeader
         title="Organizations"
-        description="Every organization on the platform. Member management belongs to each organization's admins."
+        description="Every customer organization on this StackNerve platform, newest first."
         actions={
           <Button asChild variant="primary">
             <Link href="/platform/organizations/new">

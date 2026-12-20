@@ -43,8 +43,8 @@ export function SessionsList({ sessions }: { sessions: SessionSummary[] }) {
             <TableHead>Session</TableHead>
             <TableHead>Source IP</TableHead>
             <TableHead>Signed in</TableHead>
-            <TableHead>Last active</TableHead>
-            <TableHead>Ends by</TableHead>
+            <TableHead>Last activity</TableHead>
+            <TableHead>Ends at the latest</TableHead>
             <TableHead className="text-right"><span className="sr-only">Actions</span></TableHead>
           </TableRow>
         </TableHeader>
@@ -69,7 +69,7 @@ export function SessionsList({ sessions }: { sessions: SessionSummary[] }) {
                   </Button>
                 ) : (
                   <Button size="sm" variant="danger-soft" onClick={() => { setError(null); setTarget(session); }}>
-                    Sign out session
+                    End session
                   </Button>
                 )}
               </TableCell>
@@ -82,10 +82,10 @@ export function SessionsList({ sessions }: { sessions: SessionSummary[] }) {
         onOpenChange={(open) => !open && setTarget(null)}
         icon={LogOut}
         tone="warn"
-        title="Sign out this session?"
+        title="End this session?"
         description={target ? `Signed in ${formatDateTime(target.created_at)} from ${target.source_ip ?? "an unknown address"}.` : undefined}
         consequences={[{ kind: "yes", text: "That device is signed out immediately." }, { kind: "no", text: "This session stays signed in." }]}
-        confirmLabel="Sign out session"
+        confirmLabel="End session"
         danger
         busy={busy}
         error={error}

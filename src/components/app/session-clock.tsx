@@ -1,16 +1,20 @@
 "use client";
 
-import { Clock } from "lucide-react";
+import { Clock, LogOut } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { apiRequest } from "@/lib/api/client";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { ApiError, apiRequest } from "@/lib/api/client";
 import type { CurrentSession } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
 const SESSION_MAX_MS = 120 * 60 * 1000;
-const WARN_MS = 5 * 60 * 1000;
+/** The absolute-limit banner appears in the last 10 minutes. */
+const ABSOLUTE_WARN_MS = 10 * 60 * 1000;
+/** The "are you still there?" dialog appears in the last 2 idle minutes. */
+const IDLE_WARN_MS = 2 * 60 * 1000;
 
 type Clock = {
   absoluteLeftMs: number;
@@ -28,13 +32,19 @@ function useClock(): Clock {
   return value;
 }
 
-export function minutesLeft(ms: number): number {
-  return Math.max(0, Math.ceil(ms / 60000));
+/** m:ss (or h:mm:ss) for a countdown; never negative. */
+export function countdown(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = String(total % 60).padStart(2, "0");
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
 }
 
 /**
- * Counts down to the backend's authoritative deadlines. It never extends a session itself:
- * deadlines change only when the backend returns new ones after a real request.
+ * Counts down to the backend's authoritative deadlines (`expires_at`, `idle_expires_at`). It never
+ * extends a session itself: deadlines change only when the backend returns new ones after a real
+ * request. The server ends the session regardless of what this clock shows.
  */
 export function SessionClockProvider({
   expiresAt,
@@ -63,7 +73,10 @@ export function SessionClockProvider({
     () =>
       apiRequest<CurrentSession>("GET", "/api/v1/auth/session").then(
         (session) => setDeadlines({ absolute: Date.parse(session.expires_at), idle: Date.parse(session.idle_expires_at) }),
-        () => router.replace("/session-ended"),
+        (error: unknown) => {
+          // Only a real "no session" answer ends the session here; a network blip leaves the clock running.
+          if (error instanceof ApiError && error.is("unauthenticated")) router.replace("/session-ended?reason=revoked");
+        },
       ),
     [router],
   );
@@ -81,7 +94,7 @@ export function SessionClockProvider({
   const idleLeftMs = deadlines.idle - now;
 
   useEffect(() => {
-    if (absoluteLeftMs <= 0) router.replace("/session-ended?reason=expired");
+    if (absoluteLeftMs <= 0) router.replace("/session-ended?reason=absolute");
     else if (idleLeftMs <= 0) router.replace("/session-ended?reason=idle");
   }, [absoluteLeftMs, idleLeftMs, router]);
 
@@ -106,69 +119,102 @@ export function SessionClockProvider({
     () => ({ absoluteLeftMs, idleLeftMs, staySignedIn, signOut, busy }),
     [absoluteLeftMs, idleLeftMs, staySignedIn, signOut, busy],
   );
-  return <ClockContext.Provider value={value}>{children}</ClockContext.Provider>;
+  return (
+    <ClockContext.Provider value={value}>
+      {children}
+      <IdleDialog />
+    </ClockContext.Provider>
+  );
 }
 
+/** Sidebar timer: time to the 120-minute limit, plus time to idle sign-out. */
 export function SessionMeter() {
-  const { absoluteLeftMs } = useClock();
-  const low = absoluteLeftMs <= WARN_MS;
+  const { absoluteLeftMs, idleLeftMs } = useClock();
+  const low = absoluteLeftMs <= ABSOLUTE_WARN_MS;
   const width = `${Math.min(100, Math.max(0, (absoluteLeftMs / SESSION_MAX_MS) * 100))}%`;
   return (
     <div
-      title="Sessions last at most 120 minutes after sign-in, and end after 30 minutes idle"
+      role="timer"
+      aria-label="Session time left"
+      title="Sessions last at most 120 minutes after sign-in, and end after 30 minutes without activity"
       className={cn(
-        "flex items-center gap-2 rounded-md border px-2.5 py-2 text-xs",
+        "flex flex-col gap-1 rounded-md border px-2.5 py-2 text-xs",
         low ? "border-warn-border bg-warn-bg text-warn" : "border-line-subtle bg-panel text-ink-2",
       )}
     >
-      <Clock className="size-3.5 flex-none" aria-hidden />
-      <div className="flex-1">
-        <span>
-          <b className={cn("font-semibold tabular-nums", low ? "text-warn" : "text-ink")}>{minutesLeft(absoluteLeftMs)} min</b> left in
-          session
+      <span className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5">
+          <Clock className="size-3.5 flex-none" aria-hidden />
+          Session
         </span>
-        <div className="mt-1 h-1 overflow-hidden rounded-full bg-line">
-          <i className={cn("block h-full rounded-full transition-[width] duration-1000", low ? "bg-warn" : "bg-brand")} style={{ width }} />
-        </div>
-      </div>
+        <b className={cn("font-semibold tabular-nums", low ? "text-warn" : "text-ink")}>{countdown(absoluteLeftMs)}</b>
+      </span>
+      <span className="block h-1 overflow-hidden rounded-full bg-line">
+        <i className={cn("block h-full rounded-full transition-[width] duration-1000", low ? "bg-warn" : "bg-brand")} style={{ width }} />
+      </span>
+      <span className="text-2xs text-ink-3">
+        Idle sign-out in <span className="tabular-nums">{countdown(idleLeftMs)}</span>
+      </span>
     </div>
   );
 }
 
+/** Banner in the last 10 minutes before the absolute limit, which can't be extended. */
 export function SessionBanner() {
+  const { absoluteLeftMs } = useClock();
+  if (absoluteLeftMs > ABSOLUTE_WARN_MS) return null;
+  return (
+    <div role="status" className="flex items-center gap-2.5 border-b border-warn-border bg-warn-bg px-5 py-2.5 text-sm text-warn">
+      <Clock className="size-4 flex-none" aria-hidden />
+      <span className="min-w-0 flex-1">
+        Your session ends in <b className="tabular-nums">{countdown(absoluteLeftMs)}</b> (120-minute limit).{" "}
+        <span className="text-ink-2">It can&apos;t be extended; save your work and sign in again.</span>
+      </span>
+    </div>
+  );
+}
+
+/** Shown in the last idle minutes. "Stay signed in" makes one real request; it never touches the 120-minute limit. */
+function IdleDialog() {
   const { absoluteLeftMs, idleLeftMs, staySignedIn, signOut, busy } = useClock();
-  if (absoluteLeftMs <= WARN_MS) {
-    return (
-      <div role="alert" className="flex flex-wrap items-center gap-2.5 border-b border-warn-border bg-warn-bg px-5 py-2.5 text-sm text-warn">
-        <Clock className="size-4 flex-none" aria-hidden />
-        <span className="min-w-0 flex-1">
-          <b>{minutesLeft(absoluteLeftMs)} min left in your session.</b>{" "}
-          <span className="text-ink-2">Sessions end 120 minutes after sign-in and can&apos;t be extended. Save your work.</span>
-        </span>
-        <Button size="sm" onClick={signOut} disabled={busy}>
-          Sign in again now
-        </Button>
-      </div>
-    );
-  }
-  if (idleLeftMs <= WARN_MS) {
-    return (
-      <div role="alert" className="flex flex-wrap items-center gap-2.5 border-b border-warn-border bg-warn-bg px-5 py-2.5 text-sm text-warn">
-        <Clock className="size-4 flex-none" aria-hidden />
-        <span className="min-w-0 flex-1">
-          <b>Still there?</b>{" "}
-          <span className="text-ink-2">You&apos;ll be signed out in {minutesLeft(idleLeftMs)} min because of inactivity.</span>
-        </span>
-        <Button size="sm" variant="primary" onClick={staySignedIn} disabled={busy}>
-          Stay signed in
-        </Button>
-      </div>
-    );
-  }
-  return null;
+  // Not worth asking when the absolute limit ends the session first anyway.
+  const open = idleLeftMs > 0 && idleLeftMs <= IDLE_WARN_MS && absoluteLeftMs > idleLeftMs;
+  return (
+    <Dialog open={open} onOpenChange={(next) => (next ? undefined : void staySignedIn())}>
+      <DialogContent className="max-w-[440px]" showCloseButton={false}>
+        <DialogBody className="flex-row items-start gap-3.5">
+          <span className="grid size-10 flex-none place-items-center rounded-lg border border-warn-border bg-warn-bg text-warn">
+            <Clock className="size-5" aria-hidden />
+          </span>
+          <div className="flex flex-col gap-1.5">
+            <DialogTitle>Are you still there?</DialogTitle>
+            <DialogDescription>
+              You&apos;ll be signed out in <b className="text-ink tabular-nums">{countdown(idleLeftMs)}</b> because nothing has happened for a
+              while. Staying signed in doesn&apos;t extend the 120-minute limit.
+            </DialogDescription>
+          </div>
+        </DialogBody>
+        <DialogFooter>
+          <Button onClick={() => void signOut()} disabled={busy}>
+            <LogOut aria-hidden />
+            Sign out
+          </Button>
+          <Button variant="primary" onClick={() => void staySignedIn()} disabled={busy} autoFocus>
+            Stay signed in
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 export function useSignOut() {
   const { signOut, busy } = useClock();
   return { signOut, busy };
+}
+
+/** Live countdowns for in-page session cards. */
+export function useSessionCountdown() {
+  const { absoluteLeftMs, idleLeftMs } = useClock();
+  return { absoluteLeftMs, idleLeftMs, low: absoluteLeftMs <= ABSOLUTE_WARN_MS };
 }

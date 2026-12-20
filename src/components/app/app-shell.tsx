@@ -7,9 +7,10 @@ import { ROLE_LABEL } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 import { Wordmark } from "./logo";
-import { NAV } from "./nav-config";
+import { NAV, UPCOMING } from "./nav-config";
+import { NavigationGuardProvider } from "./navigation-guard";
 import { SessionBanner, SessionClockProvider, SessionMeter } from "./session-clock";
-import { NavToggle, SidebarNav } from "./sidebar-nav";
+import { NavToggle, SidebarNav, UpcomingNav } from "./sidebar-nav";
 import { UserMenu } from "./user-menu";
 
 function ScopeCard({ session, organization }: { session: CurrentSession; organization: Organization | null }) {
@@ -33,7 +34,10 @@ function ScopeCard({ session, organization }: { session: CurrentSession; organiz
       </span>
       <div className="min-w-0">
         <p className="truncate text-sm leading-tight font-semibold">{name}</p>
-        <p className={cn("truncate text-2xs", platform ? "text-plat-text/70" : "text-ink-3")}>{ROLE_LABEL[session.user.role]}</p>
+        <p className={cn("truncate text-2xs", platform ? "text-plat-text/70" : "text-ink-3")}>
+          {ROLE_LABEL[session.user.role]}
+          {!platform && organization ? <span className="mono"> · {organization.slug}</span> : null}
+        </p>
       </div>
     </div>
   );
@@ -51,8 +55,10 @@ export function AppShell({
   children: ReactNode;
 }) {
   const { user } = session;
+  const upcoming = UPCOMING[user.role];
   return (
     <SessionClockProvider expiresAt={session.expires_at} idleExpiresAt={session.idle_expires_at} serverNow={serverNow}>
+      <NavigationGuardProvider>
       <a
         href="#main"
         className="sr-only z-[90] rounded-md bg-surface px-3 py-2 shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
@@ -76,6 +82,7 @@ export function AppShell({
           </div>
           <ScopeCard session={session} organization={organization} />
           <SidebarNav items={NAV[user.role]} label={user.role === "PLATFORM_SUPER_ADMIN" ? "Platform" : "Organization"} />
+          {upcoming ? <UpcomingNav items={upcoming} /> : null}
           <div className="mt-auto flex flex-col gap-2">
             <SessionMeter />
             <UserMenu displayName={user.display_name} username={user.username} initials={initials(user.display_name)} />
@@ -86,6 +93,7 @@ export function AppShell({
           {children}
         </div>
       </div>
+      </NavigationGuardProvider>
     </SessionClockProvider>
   );
 }

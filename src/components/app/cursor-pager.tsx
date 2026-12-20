@@ -10,12 +10,14 @@ export function CursorPager({
   isFirstPage,
   firstHref,
   nextHref,
+  nextLabel = "Next page",
 }: {
   shown: number;
   noun: string;
   isFirstPage: boolean;
   firstHref: string;
   nextHref: string | null;
+  nextLabel?: string;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-2.5 text-xs text-ink-3">
@@ -34,13 +36,13 @@ export function CursorPager({
         {nextHref ? (
           <Button asChild size="sm">
             <Link href={nextHref}>
-              Next page
+              {nextLabel}
               <ChevronRight aria-hidden />
             </Link>
           </Button>
         ) : (
           <Button size="sm" disabled>
-            Next page
+            {nextLabel}
             <ChevronRight aria-hidden />
           </Button>
         )}

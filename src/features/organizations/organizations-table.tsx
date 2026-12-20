@@ -5,15 +5,20 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { OrganizationSummary } from "@/lib/api/types";
 import { formatDate } from "@/lib/format";
 
+function Admins({ count }: { count: number }) {
+  return count === 0 ? <span className="font-semibold text-warn">None active yet</span> : <span className="text-ok">{count} active</span>;
+}
+
+/** Full list, or `compact` for the overview card (name, admins, created). */
 export function OrganizationsTable({ items, compact = false }: { items: OrganizationSummary[]; compact?: boolean }) {
   return (
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>Organization</TableHead>
-          {compact ? null : <TableHead>Slug</TableHead>}
-          <TableHead className="text-right">Members</TableHead>
-          <TableHead className="text-right">Active admins</TableHead>
+          {compact ? null : <TableHead>Identifier</TableHead>}
+          {compact ? null : <TableHead className="text-right">Members</TableHead>}
+          <TableHead>Organization Admins</TableHead>
           <TableHead>Created</TableHead>
           <TableHead className="w-10">
             <span className="sr-only">Open</span>
@@ -30,9 +35,9 @@ export function OrganizationsTable({ items, compact = false }: { items: Organiza
               {compact ? <span className="mono block text-2xs! text-ink-3">{org.slug}</span> : null}
             </TableCell>
             {compact ? null : <TableCell className="mono">{org.slug}</TableCell>}
-            <TableCell className="text-right tabular-nums">{org.member_count}</TableCell>
-            <TableCell className="text-right tabular-nums">
-              {org.active_admin_count === 0 ? <span className="font-semibold text-warn">0</span> : org.active_admin_count}
+            {compact ? null : <TableCell className="text-right tabular-nums">{org.member_count}</TableCell>}
+            <TableCell>
+              <Admins count={org.active_admin_count} />
             </TableCell>
             <TableCell className="text-ink-3">{formatDate(org.created_at)}</TableCell>
             <TableCell className="text-ink-3">

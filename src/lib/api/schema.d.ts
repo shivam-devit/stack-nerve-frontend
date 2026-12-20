@@ -281,6 +281,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/organizations/{organization_id}/initial-admin/temporary-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reissue the temporary password of a never-activated initial Organization Admin
+         * @description Recovery for an organization whose initial Organization Admin never activated (lost or expired
+         *     temporary password). Allowed only while the organization has no active Organization Admin; once
+         *     one exists, member credentials are managed only by the organization (`organization_has_active_admin`).
+         *     The target is the organization's never-activated Organization Admin (`member_not_eligible` if none).
+         *     The previous temporary password and any open onboarding flow stop working. Audited as
+         *     `user.temporary_password_reissued` with `reason=initial_admin_not_activated` in the organization's
+         *     stream. Requires `platform.organization.create`.
+         */
+        post: operations["reissueInitialAdminTemporaryPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/audit/security-events": {
         parameters: {
             query?: never;
@@ -737,6 +763,10 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
+        InitialAdminCredential: {
+            member: components["schemas"]["Member"];
+            credential: components["schemas"]["TemporaryCredential"];
+        };
         OrganizationCreated: {
             organization: components["schemas"]["Organization"];
             initial_admin: components["schemas"]["Member"];
@@ -817,6 +847,8 @@ export interface components {
             id: string;
             /** Format: uuid */
             organization_id?: string | null;
+            /** @description Display label of `organization_id` (slugs are immutable). Resolved for the whole page in one lookup. */
+            organization_slug?: string | null;
             /** @description Position in the organization (or platform) stream. */
             seq: number;
             /** Format: date-time */
@@ -826,6 +858,11 @@ export interface components {
             outcome: "success" | "failure" | "denied";
             /** Format: uuid */
             actor_user_id?: string | null;
+            /**
+             * @description Display label of `actor_user_id` (usernames are immutable). Null when there is no actor, or when the
+             *     actor is not visible to the reader (an organization reader sees its own members and platform staff).
+             */
+            actor_username?: string | null;
             /** @enum {string|null} */
             target_type?: "user" | "organization" | "session" | "grant" | null;
             /** Format: uuid */
@@ -850,6 +887,8 @@ export interface components {
             id: string;
             /** Format: uuid */
             organization_id: string;
+            /** @description Display label of `organization_id`. */
+            organization_slug?: string | null;
             /** Format: uuid */
             project_id?: string | null;
             /** Format: uuid */
@@ -858,6 +897,8 @@ export interface components {
             connection_id?: string | null;
             /** Format: uuid */
             actor_user_id: string;
+            /** @description Display label of `actor_user_id` */
+            actor_username?: string | null;
             category: components["schemas"]["ActivityCategory"];
             /** Format: date-time */
             occurred_at: string;
@@ -913,7 +954,8 @@ export interface components {
         };
         /**
          * @description State conflict. Codes: `username_taken`, `organization_slug_taken`, `last_organization_admin`,
-         *     `member_not_eligible`, `grant_exists`, `idempotent_request_already_processed` (with `resource_id`),
+         *     `member_not_eligible`, `organization_has_active_admin`, `grant_exists`,
+         *     `idempotent_request_already_processed` (with `resource_id`),
          *     `idempotency_key_reused` (same key, different request).
          */
         Conflict: {
@@ -1396,6 +1438,33 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
+        };
+    };
+    reissueInitialAdminTemporaryPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description New temporary password (shown once) and the member it belongs to. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InitialAdminCredential"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listPlatformSecurityEvents: {
